@@ -14,13 +14,12 @@
   --pane: var(--sheen), color-mix(in srgb, var(--surface) var(--pane-opacity), transparent);
   --raised: var(--sheen), color-mix(in srgb, var(--surface) max(74%, var(--pane-opacity)), transparent);
   --inset: color-mix(in srgb, var(--background) 32%, transparent);
-  --hover: color-mix(in srgb, var(--accent) 13%, transparent);
+  --hover: color-mix(in srgb, var(--hoverfill, var(--accent)) 78%, transparent);
   --glow: var(--background);
   --haze: var(--background);
   --veil: var(--background);
   --tint: 0;
-  --selected: linear-gradient(120deg, #ffffff28, #ffffff09),
-    color-mix(in srgb, var(--active) 72%, transparent);
+  --selected: linear-gradient(118deg, var(--highlight, var(--active)), var(--active) 43%, var(--lowlight, var(--active)));
   --depth: inset 0 1px 0 var(--inner), inset 0 -1px 0 #ffffff06, 0 12px 32px var(--shade);
   --muted: #c3c4cb;
   --secondary: #d9dae0;
@@ -31,8 +30,7 @@
   --inner: #ffffff8c;
   --shade: #12182a10;
   --sheen: linear-gradient(135deg, #ffffff63, #ffffff12 51%, #ffffff47);
-  --selected: linear-gradient(120deg, #ffffff8c, #ffffff18),
-    color-mix(in srgb, var(--active) 84%, transparent);
+  --selected: linear-gradient(118deg, var(--highlight, var(--active)), var(--active) 43%, var(--lowlight, var(--active)));
   --muted: #51525b;
   --secondary: #34343c;
 }
@@ -54,10 +52,10 @@ body::before {
 }
 body::after, .theme-sample::after {
   --wash:
-    radial-gradient(ellipse at 12% 4%, color-mix(in srgb, var(--glow) 31%, transparent), transparent 58%),
-    radial-gradient(ellipse at 96% 93%, color-mix(in srgb, var(--glow) 24%, transparent), transparent 57%),
-    linear-gradient(125deg, color-mix(in srgb, var(--veil) 67%, transparent),
-      color-mix(in srgb, var(--haze) 48%, transparent));
+    radial-gradient(ellipse at 12% 4%, color-mix(in srgb, var(--glow) 36%, transparent), transparent 58%),
+    radial-gradient(ellipse at 96% 93%, color-mix(in srgb, var(--deep, var(--glow)) 32%, transparent), transparent 57%),
+    linear-gradient(125deg, color-mix(in srgb, var(--veil) 74%, transparent),
+      color-mix(in srgb, var(--haze) 63%, transparent));
 }
 body::after {
   content: '';
@@ -339,14 +337,13 @@ body .search input:focus-visible, body .combo input:focus-visible {
 .account-grid .panel > button:last-child, .account-extras .mail-actions {
   margin-top: auto;
 }
+.account-grid .account-extras {
+  flex-flow: row wrap;
+  gap: 20px;
+}
 .account-extras > .panel {
-  flex: 1 0 auto;
-}
-.privacy-panel {
-  gap: 12px;
-}
-.privacy-panel .desc {
-  line-height: 1.45;
+  flex: 1 1 310px;
+  min-width: 0;
 }
 .theme-sample {
   position: relative;
@@ -510,3 +507,32 @@ body .search input:focus-visible, body .combo input:focus-visible {
 }
 @media (min-width: 961px) { .compact .rail-categories .grip { display: none; } }
 @media (pointer: coarse) { .rail-categories .grip { width: 38px; } }
+
+/* Selections carry the active palette through every layer of glass. */
+:root {
+ --edge:color-mix(in srgb,var(--border) 58%,transparent);
+ --gleam:color-mix(in srgb,var(--accent) 32%,transparent);
+ --inner:color-mix(in srgb,var(--primary) 13%,transparent);
+ --inset:color-mix(in srgb,var(--background) 52%,transparent);
+ --shade:color-mix(in srgb,var(--background) 25%,#00000012);
+}
+:root[data-theme='light'] {
+ --edge:color-mix(in srgb,var(--border) 55%,transparent);
+ --gleam:color-mix(in srgb,var(--card) 82%,transparent);
+ --sheen:linear-gradient(128deg,color-mix(in srgb,var(--card) 36%,transparent),transparent 50%,color-mix(in srgb,var(--background) 28%,transparent));
+ --shade:color-mix(in srgb,var(--deep,#363a58) 14%,transparent);
+}
+::selection {color:var(--on-primary);background:var(--primary)}
+nav button.selected,nav button.selected:hover,
+.mode-choice button[aria-pressed=true],.theme-grid button[aria-pressed=true],
+.segment button.selected,.sub button.selected,.lock-options button[aria-pressed=true],
+.popup [role=option][aria-selected=true],.sortable .grip[aria-pressed=true] {
+ background:var(--selected);
+ color:var(--text);
+ box-shadow:inset 0 1px 0 var(--gleam), inset 0 0 0 1px var(--edge),0 3px 12px var(--shade);
+}
+nav .selected svg,nav .selected small {color:currentColor}
+:is(.track,.toggle span) {background:color-mix(in srgb,var(--border) 64%,transparent)}
+.primary:not(.destructive),.toggle[aria-checked=true] span,.preview-action {
+ background:linear-gradient(115deg,var(--primary),color-mix(in srgb,var(--primary) 82%,var(--accent)));
+}

@@ -1,4 +1,4 @@
-import { atmosphere } from './palettes'
+import { atmosphere, resolved } from './palettes'
 import { useState, useLayoutEffect, useEffect } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { ThemePicker, colorsFor, useMode, labels, Range } from './themes'
@@ -57,7 +57,8 @@ export function useAppearance(p: Prefs) {
     root.dataset.theme = mode
     root.dataset.motion = p.motion
     root.dataset.smooth = String(p.smooth)
-    const custom = p[mode]
+    const custom =
+      Object.keys(p[mode]).length === Object.keys(labels).length ? resolved(p[mode], mode) : p[mode]
     const values: Record<string, string> = {
       ...atmosphere({ ...colorsFor('Aurel', mode), ...custom }, mode),
       radius: p.radius + 'px',
@@ -121,7 +122,7 @@ export function Customize() {
     [name, setName] = useState(''),
     [busy, wait] = useState(false)
   const mode = useMode(p.mode)
-  const colors = { ...colorsFor('Aurel', mode), ...p[mode] }
+  const colors = resolved(p[mode], mode)
   const same = (a: unknown, b: unknown): boolean => {
     if (Object.is(a, b)) return true
     if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return false
@@ -333,7 +334,9 @@ export function Customize() {
                     label={label}
                     value={colors[k as keyof typeof colors]}
                     change={(v) => {
-                      const palette = { ...p[mode] }
+                      const palette = {
+                        ...(Object.keys(p[mode]).length === Object.keys(labels).length ? colors : p[mode]),
+                      }
                       const original = user.preferences[mode][k]
                       if (!original && v.toLowerCase() === colorsFor('Aurel', mode)[k]) delete palette[k]
                       else palette[k] = original?.toLowerCase() === v.toLowerCase() ? original : v

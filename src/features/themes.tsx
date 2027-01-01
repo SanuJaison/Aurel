@@ -1,3 +1,4 @@
+import { resolved } from './palettes'
 import {
   Check,
   Monitor,
@@ -133,7 +134,7 @@ export function SurfacePicker({ p, edit }: { p: Surface; edit: (v: Partial<Surfa
 export function ThemePicker({ p, edit }: { p: Prefs; edit: (v: Partial<Prefs>) => void }) {
   const mode = useMode(p.mode),
     active = selectedTheme(p)
-  const colors = { ...colorsFor('Aurel', mode), ...p[mode] }
+  const colors = resolved(p[mode], mode)
   const style = Object.fromEntries(
     Object.entries({ ...colors, ...atmosphere(colors, mode) }).map(([k, v]) => ['--' + k, v]),
   ) as CSSProperties
@@ -187,7 +188,7 @@ export function ThemePicker({ p, edit }: { p: Prefs; edit: (v: Partial<Prefs>) =
               }}
             >
               <span className="samples">
-                {['background', 'card', 'border', 'muted', 'primary'].map((k) => (
+                {['background', 'card', 'active', 'accent', 'primary'].map((k) => (
                   <i key={k} style={{ background: swatch[k] }} />
                 ))}
               </span>

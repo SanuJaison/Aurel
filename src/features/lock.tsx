@@ -1,5 +1,6 @@
-import { PrivacyNotice } from './privacy-panel'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useState } from 'react'
+import { usePattern, type Drawing } from '../usePattern'
+import { useAutoUnlock } from '../useAutoUnlock'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft,
@@ -28,43 +29,21 @@ import '../styles/lock.css'
 
 const methods = {
   pin: { label: 'PIN', icon: Grip, hint: 'Choose 6 to 12 digits.' },
-  phrase: { label: 'Passphrase', icon: KeyRound, hint: 'Use a word or phrase with at least 6 characters.' },
+  phrase: {
+    label: 'Passphrase',
+    icon: KeyRound,
+    hint: 'Use a word or phrase with at least 6 characters.',
+  },
   pattern: { label: 'Pattern', icon: ScanLine, hint: 'Drag or tap at least 5 different dots in order.' },
 }
-type FieldProps = { value: string; change: (next: string) => void; label: string }
+type FieldProps = Drawing & { value: string; change: (next: string) => void; label: string }
 
-function Pattern({ value, change, label }: FieldProps) {
-  const path = useRef(value)
-  const draw = (id: string) => {
-    if (id && !path.current.includes(id)) {
-      path.current += id
-      change(path.current)
-    }
-  }
-  const hit = (e: PointerEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = ((e.clientX - rect.left) * 3) / rect.width
-    const y = ((e.clientY - rect.top) * 3) / rect.height
-    if (x < 0 || x >= 3 || y < 0 || y >= 3 || Math.hypot((x % 1) - 0.5, (y % 1) - 0.5) > 0.38) return
-    draw(String(1 + Math.floor(x) + 3 * Math.floor(y)))
-  }
+function Pattern({ value, change, label, ...options }: FieldProps) {
+  const { handlers, tap, manual } = usePattern(value, change, options)
   return (
     <div className="pattern-field">
       <span>{label}</span>
-      <div
-        role="group"
-        aria-label={label}
-        className="pattern"
-        onPointerDown={(e) => {
-          if (e.button !== 0) return
-          path.current = value
-          e.currentTarget.setPointerCapture(e.pointerId)
-          hit(e)
-        }}
-        onPointerMove={(e) => {
-          if (e.currentTarget.hasPointerCapture(e.pointerId)) hit(e)
-        }}
-      >
+      <div role="group" aria-label={label} className="pattern" {...handlers}>
         <svg viewBox="0 0 300 300" aria-hidden="true">
           <polyline
             points={[...value]
@@ -83,9 +62,9 @@ function Pattern({ value, change, label }: FieldProps) {
               key={id}
               aria-label={'Dot ' + id}
               aria-pressed={value.includes(id)}
-              onClick={() => {
-                path.current = value
-                draw(id)
+              disabled={options.busy}
+              onClick={(e) => {
+                if (e.detail === 0) tap(id)
               }}
             >
               <i />
@@ -93,9 +72,19 @@ function Pattern({ value, change, label }: FieldProps) {
           )
         })}
       </div>
-      <button type="button" className="textlink" disabled={!value} onClick={() => change('')}>
+      <button
+        type="button"
+        className="textlink"
+        disabled={!value || options.busy}
+        onClick={() => change('')}
+      >
         <RotateCcw /> Clear pattern
       </button>
+      {manual && (
+        <button className="primary" type="submit" disabled={options.busy}>
+          Unlock
+        </button>
+      )}
     </div>
   )
 }
@@ -148,11 +137,12 @@ function LockForm({ existing, done }: { existing?: LockMethod; done?: () => void
   const active = verifying ? existing! : method
   const input = methods[active]
   const change = (next: string) => {
-    fail('')
+    if (active !== 'pattern') fail('')
     enter(next)
   }
-  const submit = async () => {
-    if (!value || busy) return
+  const [composing, compose] = useState(false)
+  const submit = async (candidate = value) => {
+    if (!candidate || busy) return
     if (verifying) {
       saveCurrent(value)
       change('')
@@ -171,30 +161,35 @@ function LockForm({ existing, done }: { existing?: LockMethod; done?: () => void
         return
       }
     }
+    fail('')
     wait(true)
     try {
       const response = await (setup
         ? send<{ user: User }>('auth/lock', data, 'PUT')
-        : send<{ user: User }>('auth/unlock', { secret: value }))
+        : send<{ user: User }>('auth/unlock', { secret: candidate }))
       updateUser(response.user)
       done?.()
     } catch (e) {
       fail(message(e))
-      enter('')
+      if (setup || method === 'pattern') enter('')
       remember('')
       saveCurrent('')
     } finally {
       wait(false)
     }
   }
+  const unlock = useAutoUnlock(setup ? null : method, value, busy || composing, submit)
   const label = (verifying ? 'Current ' : first ? 'Confirm ' : setup ? 'New ' : '') + input.label
   return (
     <form
       className="lock-form"
       noValidate
+      onCompositionStart={() => compose(true)}
+      onCompositionEnd={() => compose(false)}
       onSubmit={(e) => {
         e.preventDefault()
-        void submit()
+        if (setup) void submit()
+        else void unlock(value)
       }}
     >
       {setup && !verifying && !first && (
@@ -222,20 +217,31 @@ function LockForm({ existing, done }: { existing?: LockMethod; done?: () => void
       {setup && !verifying && (
         <p className="desc">{first ? 'Repeat your entry to confirm it.' : input.hint}</p>
       )}
-      <LockField key={label} method={active} label={label} value={value} change={change} />
-      {error && <InlineAlert>{error}</InlineAlert>}
-      <button type="submit" className="primary" disabled={busy || !value}>
-        {busy
-          ? 'Checking…'
-          : !setup
-            ? 'Unlock'
-            : !first
-              ? 'Continue'
-              : changing
-                ? 'Change app lock'
-                : 'Set app lock'}
-        <ArrowRight />
-      </button>
+      <LockField
+        key={label}
+        method={active}
+        label={label}
+        value={value}
+        change={change}
+        busy={busy}
+        complete={setup ? undefined : unlock}
+      />
+      {setup && error && <InlineAlert>{error}</InlineAlert>}
+      {setup ? (
+        <button type="submit" className="primary" disabled={busy || !value}>
+          {busy ? 'Checking…' : !first ? 'Continue' : changing ? 'Change app lock' : 'Set app lock'}
+          <ArrowRight />
+        </button>
+      ) : (
+        <small role="status" className={error ? 'danger' : 'desc'}>
+          {error ||
+            (busy
+              ? 'Checking…'
+              : active === 'pattern'
+                ? 'Lift your finger to unlock.'
+                : 'Checks automatically when you stop typing.')}
+        </small>
+      )}
       {(first || current) && (
         <button
           type="button"
@@ -317,7 +323,6 @@ export function LockScreen({ method }: { method: LockMethod | null }) {
                   : 'Enter your passphrase to open your space.'
               : 'Choose a separate lock for every visit. Keep it different from your sign-in password.'}
           </p>
-          <PrivacyNotice />
           <LockForm existing={method ?? undefined} />
           <div className="lock-links">
             {method && <button onClick={() => setRecover(true)}>Forgot app lock?</button>}

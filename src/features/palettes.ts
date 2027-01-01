@@ -74,7 +74,7 @@ function mix(a: string, b: string, amount: number) {
       .join('')
   )
 }
-export function colorsFor(name: string, mode: Mode): Colors {
+function original(name: string, mode: Mode): Colors {
   const d = mode === 'dark',
     variant = palettes[name]
   const bg = variant[d ? 0 : 2],
@@ -100,38 +100,77 @@ export function colorsFor(name: string, mode: Mode): Colors {
     icon: mix(accent, fg, 0.26),
   }
 }
+// Base pigments stay the same across modes. Surfaces, ink and selections
+// use different shades so that light mode retains the palette's identity.
+const tones: Record<string, [string, string]> = {
+  Graphite: ['#63768e', '#38455b'],
+  Blueberry: ['#2759e8', '#6625d1'],
+  Iris: ['#7537e4', '#4331be'],
+  Lilac: ['#bb47d6', '#7849cd'],
+  Rose: ['#e73879', '#a12063'],
+  Crimson: ['#e32041', '#ae2023'],
+  Ember: ['#ed5c20', '#c62d19'],
+  Amber: ['#f2940c', '#b75c05'],
+  Dune: ['#c29056', '#92603e'],
+  Alpine: ['#009adc', '#1452bd'],
+  Lagoon: ['#00a99b', '#007fa4'],
+  Fern: ['#519535', '#0a7960'],
+  Citron: ['#b0bf09', '#6c9b17'],
+}
+export function colorsFor(name: string, mode: Mode): Colors {
+  const base = original(name, mode)
+  if (name === 'Aurel') return base
+  const dark = mode === 'dark',
+    [hue, deep] = tones[name]
+  const canvas = mix(base.background, hue, dark ? 0.095 : 0.19)
+  const white = '#ffffff',
+    ink = mix('#101018', deep, 0.22)
+  const text = dark ? mix(white, hue, 0.045) : ink
+  const active = mix(canvas, hue, dark ? 0.51 : 0.42)
+  return {
+    ...base,
+    background: canvas,
+    surface: dark ? mix(canvas, deep, 0.17) : mix(white, hue, 0.16),
+    card: dark ? mix(canvas, hue, 0.13) : mix(white, hue, 0.105),
+    border: mix(canvas, base.primary, dark ? 0.38 : 0.33),
+    text,
+    muted: mix(canvas, text, dark ? 0.78 : 0.81),
+    secondary: mix(text, base.primary, 0.29),
+    accent: mix(base.primary, hue, 0.22),
+    active,
+    icon: mix(base.primary, text, 0.15),
+  }
+}
+function matches(values: Colors, target: Colors) {
+  return names.every((k) => values[k]?.toLowerCase() === target[k].toLowerCase())
+}
+// Upgrade exact old presets at display time. Preserve every hand-edited palette.
+export function resolved(values: Colors, mode: Mode): Colors {
+  const old = Object.keys(tones).find((name) => matches(values, original(name, mode)))
+  return old ? colorsFor(old, mode) : { ...colorsFor('Aurel', mode), ...values }
+}
 export function selectedTheme(p: Prefs) {
-  return Object.keys(palettes).find((name) =>
-    (['dark', 'light'] as const).every((m) => {
-      const target = colorsFor(name, m),
-        current = { ...colorsFor('Aurel', m), ...p[m] }
-      return names.every((k) => current[k].toLowerCase() === target[k].toLowerCase())
-    }),
+  const light = resolved(p.light, 'light'),
+    dark = resolved(p.dark, 'dark')
+  return Object.keys(palettes).find(
+    (name) => matches(light, colorsFor(name, 'light')) && matches(dark, colorsFor(name, 'dark')),
   )
 }
-
-// Derive the glass color from the saved canvas so button-only overrides stay independent.
 export function atmosphere(colors: Colors, mode: Mode) {
-  const { background, primary } = colors
-  const preset = Object.values(palettes).find((v) => v[mode === 'dark' ? 0 : 2] === background)
-  const tint = preset?.[mode === 'dark' ? 1 : 3] ?? background
-  const rgb = [1, 3, 5].map((i) => parseInt(tint.slice(i, i + 2), 16))
-  const spread = Math.max(...rgb) - Math.min(...rgb)
-  const chroma = spread
-    ? '#' +
-      rgb
-        .map((c) =>
-          Math.round(((c - Math.min(...rgb)) / spread) * 255)
-            .toString(16)
-            .padStart(2, '0'),
-        )
-        .join('')
-    : primary
-  const glow = mix(tint, chroma, Math.min(0.72, spread / 95))
+  const dark = mode === 'dark'
+  const preset = Object.keys(tones).find((key) => colorsFor(key, mode).background === colors.background)
+  const neutral = colors.background === colorsFor('Aurel', mode).background
+  const [glow, deep] = preset ? tones[preset] : [colors.background, colors.surface]
+  const haze = mix(colors.background, glow, dark ? 0.34 : 0.28)
+  const veil = mix(colors.background, deep, dark ? 0.2 : 0.13)
   return {
     glow,
-    haze: mix(background, glow, mode === 'dark' ? 0.22 : 0.16),
-    veil: mix(background, glow, mode === 'dark' ? 0.08 : 0.06),
-    tint: spread > 0 ? '1' : '0',
+    deep,
+    haze,
+    veil,
+    tint: neutral ? '0' : '1',
+    highlight: mix(colors.active, colors.accent, dark ? 0.12 : 0.08),
+    lowlight: mix(colors.active, colors.surface, dark ? 0.36 : 0.32),
+    hoverfill: mix(colors.surface, colors.accent, dark ? 0.19 : 0.14),
   }
 }

@@ -7,49 +7,6 @@ import { fileURLToPath } from 'node:url'
 
 const resolveHere = (path) => fileURLToPath(new URL(path, import.meta.url))
 
-// Only a loopback browser shares the dev server's public network. Request the
-// same coarse Vercel estimate without forwarding cookies or client headers.
-function localNetwork(mode) {
-  const { API_NETWORK_ORIGIN = 'https://aurel-xi-ashen.vercel.app' } = loadEnv(
-    mode,
-    resolveHere('./'),
-    'API_',
-  )
-  const install = ({ middlewares }) => {
-    middlewares.use(async (req, res, next) => {
-      if (req.method !== 'GET' || req.url?.split('?')[0] !== '/api/network') return next()
-      res.setHeader('Content-Type', 'application/json')
-      res.setHeader('Cache-Control', 'private, no-store')
-      const loopback = ['::1', '127.0.0.1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress)
-      if (
-        loopback &&
-        API_NETWORK_ORIGIN &&
-        (!req.headers['sec-fetch-site'] || req.headers['sec-fetch-site'] === 'same-origin')
-      ) {
-        try {
-          const endpoint = new URL('/api/network', API_NETWORK_ORIGIN)
-          if (endpoint.protocol !== 'https:') throw Error('Expected HTTPS')
-          const reply = await fetch(endpoint, { redirect: 'error', signal: AbortSignal.timeout(5000) })
-          const point = reply.ok && (await reply.json())
-          if (/^[A-Z]{2}$/.test(point?.country)) {
-            const { city, region, country } = point
-            return res.end(JSON.stringify({ city, region, country }))
-          }
-        } catch {
-          // Offline and self-hosted installs may not have an estimate.
-        }
-      }
-      res.end('null')
-    })
-  }
-  return {
-    name: 'aurel-local-network',
-    apply: 'serve',
-    configureServer: install,
-    configurePreviewServer: install,
-  }
-}
-
 function apiProxy(mode) {
   const { API_TARGET, API_PORT } = loadEnv(mode, resolveHere('./'), 'API_')
   if (API_TARGET) {
@@ -79,7 +36,7 @@ export default defineConfig(({ command, mode }) => {
     : {
         root: resolveHere('./'),
         resolve: { dedupe: ['react', 'react-dom'] },
-        plugins: [react(), tailwindcss(), localNetwork(mode)],
+        plugins: [react(), tailwindcss()],
         preview: { proxy },
         base: viewer ? '/space/' : '/',
         build: {

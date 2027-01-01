@@ -1,5 +1,5 @@
 import { ContactButtons } from './inbox'
-import { PrivacyPanel, PrivacyNotice } from './privacy-panel'
+import { PrivacyNotice } from './privacy-panel'
 import { InstallApp } from './install'
 import { InlineAlert } from '../components/feedback'
 import { ChangeLock } from './lock'
@@ -542,8 +542,7 @@ export function Settings() {
             {busy === 'backup' ? 'Preparing…' : 'Download full backup'}
           </button>
         </div>
-        <PrivacyPanel />
-        <div className="stack account-extras">
+        <div className="stack account-extras full">
           <InstallApp />
           <section className="panel">
             <div className="line wrap">

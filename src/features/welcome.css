@@ -127,7 +127,7 @@ body:has(.scene)::before {
 .account .password button {
   color: var(--secondary);
 }
-.account button:hover:not(.primary, .filter), .privacy-note summary:hover {
+.account button:hover:not(.primary, .filter) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -148,16 +148,6 @@ body:has(.scene)::before {
   margin-top: 2px;
   width: 17px;
   height: 17px;
-}
-.privacy-note summary {
-  margin: 4px 0 0;
-  cursor: pointer;
-  width: fit-content;
-  color: var(--text);
-  font-weight: 600;
-}
-.privacy-note details p {
-  margin-top: 6px;
 }
 .lock-card {
   display: grid;
