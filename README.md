@@ -4,6 +4,13 @@ Use Node 22.18 or later. Run `npm ci` and `npm run dev` in this repository. The 
 
 Vite uses port **5173** for development. Requests to `/api` go through the Vite proxy. Keep all MongoDB, JWT and Cloudinary secrets in the backend.
 
+## Deploy on Vercel
+
+1. Import `SanuJaison/Aurel` from GitHub and keep the repository root as the project root. [vercel.json](vercel.json) selects Vite, runs `npm run build` and serves `dist`.
+2. Deploy without adding backend credentials or `API_TARGET` to Vercel. Requests under `/api` are proxied to the Render backend. If the backend moves, update the first rewrite destination.
+3. Copy the stable production origin (such as `https://your-site.vercel.app`) into `WEB_ORIGIN` on the Render web service and save and deploy. Use the exact origin shown in the browser, without any path. A preview deployment has a different origin.
+4. Visit `/api/health` on the frontend domain and check for `ready: true`. Test sign-in and refresh a page such as `/settings` to check the complete connection.
+
 ## Connect the API
 
 - **Two local repos** — Keep the repos in sibling folders named `frontend` and `backend`. Run `npm run dev` separately in each. Vite reads `PORT` from the sibling backend's `.env` at startup, falling back to 4100 if absent. Restart Vite if the port changes.
