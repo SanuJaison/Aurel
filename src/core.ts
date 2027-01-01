@@ -126,7 +126,7 @@ interface UI {
 export const useUI = create<UI>((set) => ({
   modal: null,
   show: (modal) => set({ modal }),
-  live: false,
+  live: true,
   draft: null,
   preview: (draft) => set({ draft }),
   search: '',
@@ -155,6 +155,7 @@ export const Context = createContext<{
   user: User
   p: Prefs
   categories: Category[]
+  reorderCategories: (ids: string[]) => void
   summary: Summary
   save: (p: Partial<Prefs>, commitDesign?: boolean) => Promise<void>
   go: (key: string) => void
@@ -166,15 +167,32 @@ export function clearVisit(next: Locked | null, revoke = false) {
   endVisit(revoke)
   clearFeedback()
   revisions.clear()
-  useUI.setState({ draft: null, search: '', live: false, modal: null })
+  useUI.setState({ draft: null, search: '', live: true, modal: null })
   void cache.cancelQueries()
   cache.setQueryData(['me'], next)
   cache.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
 }
-export function lockNow() {
+const tabs =
+  !reviewing && 'BroadcastChannel' in window ? new BroadcastChannel('aurel-visit') : null
+tabs?.addEventListener('message', ({ data }) => {
+  if (data === 'locked') hideSpace(false)
+  if (data === 'logout') clearVisit(null)
+})
+function hideSpace(revoke: boolean) {
   const user = cache.getQueryData<User | Locked>(['me'])
   if (!user || 'locked' in user || !hasAccess()) return
-  clearVisit({ locked: true, method: user.lockMethod }, true)
+  clearVisit({ locked: true, method: user.lockMethod }, revoke)
+}
+export function lockNow() {
+  hideSpace(true)
+  tabs?.postMessage('locked')
+}
+export function leavePage() {
+  hideSpace(false)
+}
+export function signedOut() {
+  clearVisit(null)
+  tabs?.postMessage('logout')
 }
 export async function privateFile(id: string) {
   const started = visit()

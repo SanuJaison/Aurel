@@ -186,7 +186,7 @@ export function CategoryForm({
 }
 import { reviewing } from '../core'
 export function Categories() {
-  const { categories, go, p, save, title } = useSpace()
+  const { categories, go, reorderCategories, title } = useSpace()
   return (
     <>
       <div className="line heading">
@@ -200,29 +200,14 @@ export function Categories() {
       </div>
       {!reviewing && (
         <p className="desc category-instructions">
-          Drag the handles to change the order here and in your sidebar.
+          Drag a card or use its handle to reorder categories across your space.
         </p>
       )}
       <Sortable
         className="catgrid"
         ids={categories.map((c) => c.id)}
-        change={async (ids) => {
-          if (
-            p.feedback.confirmOrder &&
-            !(await confirmAction(
-              'Reorder categories?',
-              'Change the order in Categories and your sidebar.',
-              'Save order',
-            ))
-          )
-            return
-          try {
-            await save({ categories: ids })
-            notify('Category order saved', 'info')
-          } catch (e) {
-            notify(message(e), 'error')
-          }
-        }}
+        categoryName={(id) => categories.find((c) => c.id === id)!.name}
+        change={reorderCategories}
       >
         {(id) => {
           const c = categories.find((x) => x.id === id)!
@@ -240,7 +225,7 @@ export function Categories() {
               )}
               <button className="catbody" onClick={() => go('category/' + id)}>
                 <span className="category-photo">
-                  {photo && <img loading="lazy" alt="" src={photo} />}
+                  {photo && <img draggable={false} loading="lazy" alt="" src={photo} />}
                   <span>
                     <SymbolIcon name={c.icon} color={c.color} />
                   </span>

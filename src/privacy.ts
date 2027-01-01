@@ -8,7 +8,7 @@ export function takeReloadTicket() {
     sessionStorage.removeItem(key)
     const navigation = performance.getEntriesByType('navigation')[0] as
       PerformanceNavigationTiming | undefined
-    if (!value || navigation?.type !== 'reload' || document.hidden) return
+    if (!value || navigation?.type !== 'reload') return
     const { ticket, at, url } = JSON.parse(value)
     if (url === location.href && Date.now() - at < 60000 && typeof ticket === 'string') return ticket
   } catch {
@@ -16,13 +16,11 @@ export function takeReloadTicket() {
   }
 }
 export function prepareReload(event: PageTransitionEvent) {
-  if (!event.isTrusted || event.persisted || !grant || !reloadTicket || document.hidden) return false
+  // Some browsers hide the document before pagehide, including on reload.
+  if (!event.isTrusted || event.persisted || !grant || !reloadTicket) return false
   try {
-    sessionStorage.setItem(
-      key,
-      JSON.stringify({ ticket: reloadTicket, at: Date.now(), url: location.href }),
-    )
-    endVisit(false)
+    sessionStorage.setItem(key, JSON.stringify({ ticket: reloadTicket, at: Date.now(), url: location.href }))
+    endVisit(false, true)
     return true
   } catch {
     return false
@@ -32,8 +30,7 @@ let grant = ''
 let generation = 0
 const worker = import.meta.env.MODE === 'viewer' ? undefined : navigator.serviceWorker
 worker?.addEventListener('message', (event) => {
-  if (event.data === 'aurel-media' && event.source === worker.controller)
-    event.ports[0]?.postMessage(document.hidden ? '' : grant)
+  if (event.data === 'aurel-media' && event.source === worker.controller) event.ports[0]?.postMessage(grant)
 })
 const ready = worker
   ?.register('/media-worker.js')
@@ -53,15 +50,20 @@ export function privateHeaders(): Record<string, string> {
 }
 export async function beginVisit(value: string, started: number, ticket = '') {
   if (ready) await Promise.race([ready, new Promise((resolve) => setTimeout(resolve, 4000))])
-  if (started !== generation || document.hidden) throw Error('Unlock again to continue.')
+  if (started !== generation) throw Error('Unlock again to continue.')
   grant = value
   reloadTicket = ticket
 }
-export function endVisit(revoke: boolean) {
+export function endVisit(revoke: boolean, reloading = false) {
   const headers = privateHeaders()
   const active = !!grant
   grant = ''
   reloadTicket = ''
+  try {
+    if (!reloading) sessionStorage.removeItem(key)
+  } catch {
+    // Storage may be unavailable in private browsing.
+  }
   generation++
   if (active && revoke)
     void fetch('/api/auth/lock', {

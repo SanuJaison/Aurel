@@ -14,7 +14,11 @@
   --pane: var(--sheen), color-mix(in srgb, var(--surface) var(--pane-opacity), transparent);
   --raised: var(--sheen), color-mix(in srgb, var(--surface) max(74%, var(--pane-opacity)), transparent);
   --inset: color-mix(in srgb, var(--background) 32%, transparent);
-  --hover: color-mix(in srgb, var(--text) 9%, transparent);
+  --hover: color-mix(in srgb, var(--accent) 13%, transparent);
+  --glow: var(--background);
+  --haze: var(--background);
+  --veil: var(--background);
+  --tint: 0;
   --selected: linear-gradient(120deg, #ffffff28, #ffffff09),
     color-mix(in srgb, var(--active) 72%, transparent);
   --depth: inset 0 1px 0 var(--inner), inset 0 -1px 0 #ffffff06, 0 12px 32px var(--shade);
@@ -47,6 +51,25 @@ body::before {
 }
 :root[data-theme='light'] body::before {
   filter: invert(1) grayscale(1);
+}
+body::after, .theme-sample::after {
+  --wash:
+    radial-gradient(ellipse at 12% 4%, color-mix(in srgb, var(--glow) 31%, transparent), transparent 58%),
+    radial-gradient(ellipse at 96% 93%, color-mix(in srgb, var(--glow) 24%, transparent), transparent 57%),
+    linear-gradient(125deg, color-mix(in srgb, var(--veil) 67%, transparent),
+      color-mix(in srgb, var(--haze) 48%, transparent));
+}
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--wash);
+  opacity: calc(var(--art-opacity) * var(--tint));
+}
+body:has(.wallpaper)::after {
+  display: none;
 }
 :root body:has(.wallpaper)::before {
   background-image: var(--wall);
@@ -344,7 +367,7 @@ body .search input:focus-visible, body .combo input:focus-visible {
   filter: grayscale(1) invert(1);
 }
 .theme-sample::after {
-  background: color-mix(in srgb, var(--surface) var(--pane-opacity), transparent);
+  background: linear-gradient(color-mix(in srgb, var(--surface) var(--pane-opacity), transparent) 0 100%), var(--wash);
   backdrop-filter: blur(var(--pane-blur));
 }
 .surface-picker .mode-choice {
@@ -453,3 +476,37 @@ body .search input:focus-visible, body .combo input:focus-visible {
     --raised: var(--surface);
   }
 }
+
+/* The user's card color is distinct from the navigation glass. */
+.panel, .empty, .catgrid .sortable, .list article, .cards-Framed article, .cards-Compact article {
+  background: var(--sheen), color-mix(in srgb, var(--card) var(--pane-opacity), transparent);
+}
+.catbody, .rail-categories .sortable { user-select: none; }
+.catbody img { -webkit-user-drag: none; }
+.sorter.rail-categories:not(.catgrid, .arrange) { gap: 3px; }
+.rail-categories .sortable {
+  padding: 0;
+  gap: 2px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.rail-categories .sortable > button:not(.grip) {
+  flex: 1;
+  min-width: 0;
+  padding-inline: 10px;
+  gap: 9px;
+}
+.rail-categories .grip {
+  order: 2;
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+}
+.rail-categories .grip svg { width: 15px; }
+.rail-categories .sortable:has(.grip[aria-pressed='true']), .catgrid .sortable:has(.grip[aria-pressed='true']) {
+  background: var(--raised);
+  box-shadow: var(--depth);
+}
+@media (min-width: 961px) { .compact .rail-categories .grip { display: none; } }
+@media (pointer: coarse) { .rail-categories .grip { width: 38px; } }

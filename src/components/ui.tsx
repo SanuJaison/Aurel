@@ -166,9 +166,7 @@ export function Pop({
     document.addEventListener('keydown', escape, true)
     const el = refs.floating.current
     const frame = requestAnimationFrame(() =>
-      el
-        ?.querySelector<HTMLElement>('input, [aria-selected=true],button')
-        ?.focus({ preventScroll: true }),
+      el?.querySelector<HTMLElement>('input, [aria-selected=true],button')?.focus({ preventScroll: true }),
     )
     return () => {
       cancelAnimationFrame(frame)
@@ -326,15 +324,7 @@ function formatDateInput(raw: string) {
   return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/')
 }
 
-function DateEntry({
-  value,
-  label,
-  select,
-}: {
-  value: string
-  label: string
-  select: (v: string) => void
-}) {
+function DateEntry({ value, label, select }: { value: string; label: string; select: (v: string) => void }) {
   const [typed, set] = useState(showDate(value))
   const initial = value ? new Date(value + 'T12:00:00') : new Date()
   const [month, setMonth] = useState(initial)
@@ -367,9 +357,7 @@ function DateEntry({
         onMonthChange={setMonth}
         onSelect={(day) =>
           select(
-            day
-              ? new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-              : '',
+            day ? new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '',
           )
         }
       />
@@ -413,15 +401,7 @@ function DateEntry({
   )
 }
 
-export function Day({
-  label,
-  value,
-  change,
-}: {
-  label: string
-  value: string
-  change: (v: string) => void
-}) {
+export function Day({ label, value, change }: { label: string; value: string; change: (v: string) => void }) {
   return (
     <div className="field">
       {label}
@@ -492,13 +472,22 @@ export function Color({
     </div>
   )
 }
-function Row({ id, children }: { id: string; children: ReactNode }) {
+function Row({ id, title, children }: { id: string; title?: string; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id })
   return (
     <div
       className="sortable"
       ref={setNodeRef}
+      onPointerDown={
+        title
+          ? (event) => {
+              // On touch screens the grip owns the drag so the rest of the card can scroll.
+              if (event.pointerType === 'touch' || (event.target as Element).closest('.edit, .grip')) return
+              listeners?.onPointerDown?.(event)
+            }
+          : undefined
+      }
       style={{
         transform: CSS.Transform.toString(transform),
         transition,
@@ -510,7 +499,8 @@ function Row({ id, children }: { id: string; children: ReactNode }) {
         ref={setActivatorNodeRef}
         {...attributes}
         {...listeners}
-        aria-label={'Reorder ' + id}
+        aria-label={'Reorder ' + (title || id)}
+        title={title ? 'Drag to reorder ' + title : undefined}
         className="grip"
       >
         <GripVertical />
@@ -524,11 +514,13 @@ export function Sortable({
   change,
   children,
   className = '',
+  categoryName,
 }: {
   ids: string[]
   change: (ids: string[]) => void
   children: (id: string) => ReactNode
   className?: string
+  categoryName?: (id: string) => string
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -549,14 +541,15 @@ export function Sortable({
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragEnd={({ active, over }) => {
-        if (over && active.id !== over.id)
-          change(arrayMove(ids, ids.indexOf(String(active.id)), ids.indexOf(String(over.id))))
+        const from = ids.indexOf(String(active.id))
+        const to = over ? ids.indexOf(String(over.id)) : -1
+        if (from >= 0 && to >= 0 && from !== to) change(arrayMove(ids, from, to))
       }}
     >
       <SortableContext items={ids} strategy={rectSortingStrategy}>
         <div className={'sorter ' + className}>
           {ids.map((id) => (
-            <Row key={id} id={id}>
+            <Row key={id} id={id} title={categoryName?.(id)}>
               {children(id)}
             </Row>
           ))}
@@ -584,12 +577,7 @@ export function Tags({
   return (
     <div className="chips">
       {values.map((t) => (
-        <button
-          type="button"
-          className="chip"
-          key={t}
-          onClick={() => change(values.filter((i) => i !== t))}
-        >
+        <button type="button" className="chip" key={t} onClick={() => change(values.filter((i) => i !== t))}>
           {t}
           <X />
         </button>

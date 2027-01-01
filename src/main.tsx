@@ -13,18 +13,7 @@ import {
 } from 'react-router-dom'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { motion, MotionConfig } from 'framer-motion'
-import {
-  Plus,
-  Search,
-  Sun,
-  Moon,
-  Monitor,
-  Menu,
-  PanelLeft,
-  ChevronRight,
-  X,
-  LockKeyhole,
-} from 'lucide-react'
+import { Plus, Search, Sun, Moon, Monitor, Menu, PanelLeft, ChevronRight, X, LockKeyhole } from 'lucide-react'
 import {
   api,
   cache,
@@ -37,6 +26,7 @@ import {
   percent,
   sorted,
   notify,
+  confirmAction,
   show,
   routes,
   message,
@@ -45,6 +35,7 @@ import {
   type User,
   type Locked,
   lockNow,
+  leavePage,
   type Summary,
   type Category,
   type Prefs,
@@ -59,7 +50,7 @@ import { Collection, Dashboard, Gallery, Alerts } from './features/collection'
 import { Categories, CategoryForm } from './features/categories'
 import { Details, ItemEditor } from './features/item'
 import { navIcons, SymbolIcon } from './components/library'
-import { Modal, Bar } from './components/ui'
+import { Modal, Bar, Sortable } from './components/ui'
 import { FeedbackHost, StatusScreen, Connection, useNetwork } from './components/feedback'
 import { ModePicker, useMode } from './features/themes'
 import './styles/app.css'
@@ -74,8 +65,7 @@ function Sheets() {
   if (reviewing && modal.type !== 'detail' && modal.type !== 'alerts') return null
   if (modal.type === 'item') return <ItemEditor item={modal.item} category={modal.category} />
   if (modal.type === 'detail' && modal.item) return <Details item={modal.item} />
-  if (modal.type === 'category')
-    return <CategoryForm category={modal.category} close={() => show(null)} />
+  if (modal.type === 'category') return <CategoryForm category={modal.category} close={() => show(null)} />
   if (modal.type === 'alerts') return <Alerts />
   if (modal.type === 'inbox') return <Inbox section={modal.section} />
   if (modal.type === 'logout') return <Logout />
@@ -92,6 +82,7 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
   const p = page === 'customize' && live && draft ? draft : user.preferences
   const [selection, setMode] = useState<Prefs['mode'] | null>(null)
   const [saving, wait] = useState(false)
+  const [pendingOrder, setPendingOrder] = useState<string[] | null>(null)
   const mode = useAppearance(p)
   useScrolling(p)
   const search = useRef<HTMLInputElement>(null),
@@ -169,10 +160,34 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
     (section === 'category'
       ? !cat.data.some((c) => c.id === id)
       : id !== undefined || !Object.hasOwn(routes, section))
-  const categories = sorted(
-    cat.data.map((c) => c.id),
-    p.categories,
-  ).map((id) => cat.data!.find((c) => c.id === id)!)
+  const byId = new Map(cat.data.map((c) => [c.id, c]))
+  const order = sorted([...byId.keys()], pendingOrder || p.categories)
+  const categories = order.map((id) => byId.get(id)!)
+  const reorderCategories = async (ids: string[]) => {
+    if (reviewing || pendingOrder) return
+    if (page === 'customize') {
+      useUI.getState().preview({ ...(draft || user.preferences), categories: ids })
+      return
+    }
+    if (
+      p.feedback.confirmOrder &&
+      !(await confirmAction(
+        'Reorder categories?',
+        'Use this order in Categories, the sidebar and your dashboard.',
+        'Save order',
+      ))
+    )
+      return
+    setPendingOrder(ids)
+    try {
+      await save({ categories: ids })
+      notify('Category order saved', 'info')
+    } catch (e) {
+      notify(message(e), 'error')
+    } finally {
+      setPendingOrder(null)
+    }
+  }
   const summary = totals.data
   const progress = percent(summary.finished, summary.total)
   const nav = sorted(Object.keys(routes), p.nav).filter((k) =>
@@ -185,8 +200,7 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
     if (!selection || saving) return
     wait(true)
     try {
-      if (page === 'customize')
-        useUI.getState().preview({ ...(draft || user.preferences), mode: selection })
+      if (page === 'customize') useUI.getState().preview({ ...(draft || user.preferences), mode: selection })
       else await save({ mode: selection })
       setMode(null)
       notify(page === 'customize' ? 'Mode staged in Customize' : 'Appearance updated')
@@ -197,7 +211,7 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
     }
   }
   return (
-    <Context.Provider value={{ user, p, categories, summary, save, go, title }}>
+    <Context.Provider value={{ user, p, categories, reorderCategories, summary, save, go, title }}>
       <MotionConfig
         reducedMotion={p.motion === 'Reduced' ? 'always' : p.motion === 'Full' ? 'never' : 'user'}
       >
@@ -210,9 +224,7 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
             (p.columns ? ' custom-cols' : '')
           }
         >
-          {side && (
-            <button className="backdrop" aria-label="Dismiss menu" onClick={() => toggle(false)} />
-          )}
+          {side && <button className="backdrop" aria-label="Dismiss menu" onClick={() => toggle(false)} />}
           <aside ref={drawer}>
             <div className="brand">
               <button className="brand-link" aria-label="Home" onClick={() => go(p.home)}>
@@ -240,11 +252,7 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
                     <span>{title(k)}</span>
                     {['items', 'starred', 'completed'].includes(k) && (
                       <small>
-                        {k === 'items'
-                          ? summary.total
-                          : k === 'starred'
-                            ? summary.stars
-                            : summary.finished}
+                        {k === 'items' ? summary.total : k === 'starred' ? summary.stars : summary.finished}
                       </small>
                     )}
                   </button>
@@ -266,19 +274,28 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
                 )}
               </div>
               <nav className="categories" aria-label="Categories">
-                {categories.map((c) => (
-                  <button
-                    key={c.id}
-                    className={id === c.id ? 'selected' : ''}
-                    title={c.name}
-                    aria-label={c.name}
-                    onClick={() => go('category/' + c.id)}
-                  >
-                    <SymbolIcon name={c.icon} color={c.color} />
-                    <span>{c.name}</span>
-                    <small>{c.total}</small>
-                  </button>
-                ))}
+                <Sortable
+                  className="rail-categories"
+                  ids={order}
+                  categoryName={(key) => byId.get(key)!.name}
+                  change={reorderCategories}
+                >
+                  {(key) => {
+                    const c = byId.get(key)!
+                    return (
+                      <button
+                        className={id === c.id ? 'selected' : ''}
+                        title={c.name}
+                        aria-label={c.name}
+                        onClick={() => go('category/' + c.id)}
+                      >
+                        <SymbolIcon name={c.icon} color={c.color} />
+                        <span>{c.name}</span>
+                        <small>{c.total}</small>
+                      </button>
+                    )
+                  }}
+                </Sortable>
               </nav>
             </div>
             <div className="bottom">
@@ -430,18 +447,11 @@ function App() {
   usePresence(reviewing ? null : session)
   const locked = me.data && 'locked' in me.data ? me.data : null
   useEffect(() => {
-    const hide = () => {
-      if (document.hidden) lockNow()
-    }
     const leave = (event: PageTransitionEvent) => {
-      if (!prepareReload(event)) lockNow()
+      if (!prepareReload(event)) leavePage()
     }
-    document.addEventListener('visibilitychange', hide)
     window.addEventListener('pagehide', leave)
-    return () => {
-      document.removeEventListener('visibilitychange', hide)
-      window.removeEventListener('pagehide', leave)
-    }
+    return () => window.removeEventListener('pagehide', leave)
   }, [])
   // Existing accounts may still have the older preference shape until the first save.
   const user =

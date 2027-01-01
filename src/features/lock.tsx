@@ -15,7 +15,7 @@ import {
 import { InlineAlert } from '../components/feedback'
 import { Modal } from '../components/ui'
 import {
-  clearVisit,
+  signedOut,
   lockSetup,
   message,
   notify,
@@ -284,7 +284,7 @@ export function LockScreen({ method }: { method: LockMethod | null }) {
   const leave = async (reset: boolean) => {
     try {
       await send('auth/logout', {})
-      clearVisit(null)
+      signedOut()
       window.location.replace(reset ? '/?recover=1' : '/')
     } catch (e) {
       fail(message(e))

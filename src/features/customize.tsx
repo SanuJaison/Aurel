@@ -1,3 +1,4 @@
+import { atmosphere } from './palettes'
 import { useState, useLayoutEffect, useEffect } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { ThemePicker, colorsFor, useMode, labels, Range } from './themes'
@@ -58,6 +59,7 @@ export function useAppearance(p: Prefs) {
     root.dataset.smooth = String(p.smooth)
     const custom = p[mode]
     const values: Record<string, string> = {
+      ...atmosphere({ ...colorsFor('Aurel', mode), ...custom }, mode),
       radius: p.radius + 'px',
       'radius-sm': Math.round(p.radius * 0.625) + 'px',
       'radius-lg': p.radius * 1.4 + 'px',
@@ -144,12 +146,12 @@ export function Customize() {
     ({ currentLocation, nextLocation }) => dirty && currentLocation.pathname !== nextLocation.pathname,
   )
   const clear = () => {
-    useUI.setState({ draft: null, live: false })
+    useUI.setState({ draft: null, live: true })
     setName('')
   }
   useEffect(
     () => () => {
-      useUI.setState({ draft: null, live: false })
+      useUI.setState({ draft: null, live: true })
     },
     [],
   )
@@ -410,8 +412,8 @@ export function Customize() {
             <div className="panel full">
               <h3>Typefaces</h3>
               <p className="desc">
-                Pick a family, type the name of a font installed on this device, or upload a font file you
-                can use.
+                Pick a family, type the name of a font installed on this device, or upload a font file you can
+                use.
               </p>
               {['display', 'body', 'mono'].map((k, i) => {
                 const change = (v: string) => edit({ fonts: { ...p.fonts, [k]: v } })
@@ -490,12 +492,7 @@ export function Customize() {
                 change={(columns) => edit({ columns })}
               />
               <Range label="Card gap" min={8} max={40} value={p.gap} change={(gap) => edit({ gap })} />
-              <Range
-                label="Corner radius"
-                value={p.radius}
-                max={38}
-                change={(radius) => edit({ radius })}
-              />
+              <Range label="Corner radius" value={p.radius} max={38} change={(radius) => edit({ radius })} />
               <Range
                 label="Button radius"
                 value={p.buttonRadius}
@@ -537,9 +534,7 @@ export function Customize() {
           <>
             <div className="panel">
               <h3>Pages</h3>
-              <p className="desc">
-                Drag to arrange. Click an icon to use a symbol, emoji or your own image.
-              </p>
+              <p className="desc">Drag to arrange. Click an icon to use a symbol, emoji or your own image.</p>
               <Sortable ids={sorted(Object.keys(routes), p.nav)} change={(nav) => edit({ nav })}>
                 {(id) => (
                   <>
@@ -555,7 +550,14 @@ export function Customize() {
             </div>
             <div className="panel">
               <h3>Categories</h3>
-              <Sortable ids={categories.map((c) => c.id)} change={(categories) => edit({ categories })}>
+              <Sortable
+                ids={sorted(
+                  categories.map((c) => c.id),
+                  p.categories,
+                )}
+                categoryName={(id) => categories.find((c) => c.id === id)!.name}
+                change={(categories) => edit({ categories })}
+              >
                 {(id) => {
                   const c = categories.find((c) => c.id === id)!
                   return <span>{c.name}</span>

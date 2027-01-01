@@ -14,7 +14,7 @@ import {
   useSpace,
   updateUser,
   show,
-  clearVisit,
+  signedOut,
   api,
   send,
   notify,
@@ -268,7 +268,7 @@ export function Logout() {
   async function finish() {
     try {
       await send('auth/logout', {})
-      clearVisit(null)
+      signedOut()
       window.location.replace('/')
     } catch (e) {
       fail(message(e))
