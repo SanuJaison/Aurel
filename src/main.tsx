@@ -55,6 +55,7 @@ import { FeedbackHost, StatusScreen, Connection, useNetwork } from './components
 import { ModePicker, useMode } from './features/themes'
 import './styles/app.css'
 import './styles/feedback.css'
+import './styles/covers.css'
 
 function Sheets() {
   const modal = useUI((s) => s.modal)

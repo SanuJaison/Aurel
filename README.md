@@ -4,6 +4,14 @@ Use Node 22.18 or later. Run `npm ci` and `npm run dev` in this repository. The 
 
 Vite uses port **5173** for development. Requests to `/api` go through the Vite proxy. Keep all MongoDB, JWT and Cloudinary secrets in the backend.
 
+## Install Aurel
+
+Build with `npm run build` and serve `dist` over HTTPS. The build generates the public app shell cache and the manifest names the app icons. Use **Settings → Install Aurel** or your browser's install menu. On iPhone and iPad use Safari's **Share → Add to Home Screen**.
+
+The app can launch offline and display its connection screen. User data, unlock credentials and uploaded files are excluded from the offline cache. Location sharing is optional and user initiated in **Settings → Privacy & access**.
+
+The [cover photo credits](docs/cover-photos.md) list the bundled photo sources. New items follow their category cover. Existing item covers remain unchanged until edited.
+
 ## Deploy on Vercel
 
 1. Import `SanuJaison/Aurel` from GitHub and keep the repository root as the project root. [vercel.json](vercel.json) selects Vite, runs `npm run build` and serves `dist`.

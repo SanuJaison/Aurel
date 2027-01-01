@@ -31,7 +31,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { DayPicker } from 'react-day-picker'
 import { HexColorPicker } from 'react-colorful'
 import { X, Check, ChevronDown, GripVertical, CalendarDays, Plus, Search } from 'lucide-react'
-import { classes, dateLabel, unique, today } from '../core'
+import { classes, unique, today } from '../core'
 export function Modal({
   title,
   close,
@@ -313,98 +313,97 @@ export function Select({
     </div>
   )
 }
-function DateEntry({
-  value,
-  label,
-  select,
-}: {
+const showDate = (iso: string) => iso.split('-').reverse().join('/')
+
+function formatDateInput(raw: string) {
+  const value = raw.trim()
+  if (/^\d{4}-\d\d-\d\d$/.test(value)) return showDate(value)
+  const parts = value.match(/^(\d{1,2})[./ -](\d{1,2})[./ -](\d{4})$/)
+  if (parts) return [parts[1].padStart(2, '0'), parts[2].padStart(2, '0'), parts[3]].join('/')
+  const digits = value.replace(/\D/g, '').slice(0, 8)
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/')
+}
+
+function DateEntry({ value, label, select }: {
   value: string
   label: string
   select: (v: string) => void
 }) {
-  const [typed, set] = useState(value)
-  const valid =
-    /^\d{4}-\d\d-\d\d$/.test(typed) &&
-    Number.isFinite(Date.parse(typed)) &&
-    new Date(typed).toISOString().slice(0, 10) === typed
+  const [typed, set] = useState(showDate(value))
+  const initial = value ? new Date(value + 'T12:00:00') : new Date()
+  const [month, setMonth] = useState(initial)
+  const iso = typed.split('/').reverse().join('-')
+  const valid = typed.length === 10 && Number.isFinite(Date.parse(iso)) &&
+    new Date(iso).toISOString().slice(0, 10) === iso
+  const invalid = typed.length === 10 && !valid
+  const update = (input: HTMLInputElement) => {
+    const raw = input.value
+    const next = formatDateInput(raw)
+    const digits = raw.slice(0, input.selectionStart ?? raw.length).replace(/\D/g, '').length
+    const caret = digits + Number(digits > 2) + Number(digits > 4)
+    set(next)
+    if (next.length === 10) {
+      const date = new Date(next.split('/').reverse().join('-') + 'T12:00:00')
+      if (Number.isFinite(date.getTime()) && date.getDate() === Number(next.slice(0, 2))) setMonth(date)
+    }
+    requestAnimationFrame(() => {
+      if (input.value === next) input.setSelectionRange(caret, caret)
+    })
+  }
   return (
-    <div className="line">
-      <input
-        type="text"
-        placeholder="YYYY-MM-DD"
-        aria-label={'Type ' + label}
-        value={typed}
-        maxLength={10}
-        onChange={(e) => set(e.target.value)}
-        aria-invalid={!!typed && !valid}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault()
-            if (valid) select(typed)
-          }
-        }}
+    <div className="calendar">
+      <DayPicker
+        mode="single"
+        selected={valid ? new Date(iso + 'T12:00:00') : undefined}
+        month={month}
+        onMonthChange={setMonth}
+        onSelect={(day) => select(day ?
+          new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '')}
       />
-      {typed !== value ? (
-        <button type="button" disabled={!valid} onClick={() => select(typed)}>
-          Apply
-        </button>
-      ) : (
-        <button type="button" onClick={() => select(today())}>
-          Today
-        </button>
-      )}
-      <button type="button" onClick={() => select('')}>
-        Clear
-      </button>
+      <div className="line">
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          placeholder="DD/MM/YYYY"
+          aria-label={'Type ' + label}
+          value={typed}
+          onChange={(e) => update(e.currentTarget)}
+          aria-invalid={invalid}
+          onKeyDown={(e) => {
+            const el = e.currentTarget
+            const pos = el.selectionStart || 0
+            if (e.key === 'Backspace' && pos === el.selectionEnd && typed[pos - 1] === '/') {
+              el.setSelectionRange(pos - 2, pos)
+            }
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              if (valid) select(iso)
+            }
+          }}
+        />
+        {typed !== showDate(value) ? (
+          <button type="button" disabled={!valid} onClick={() => select(iso)}>Apply</button>
+        ) : (
+          <button type="button" onClick={() => select(today())}>Today</button>
+        )}
+        <button type="button" onClick={() => select('')}>Clear</button>
+      </div>
+      {invalid && <small role="alert">Enter a valid day, month and four-digit year.</small>}
     </div>
   )
 }
-export function Day({
-  label,
-  value,
-  change,
-}: {
+
+export function Day({ label, value, change }: {
   label: string
   value: string
   change: (v: string) => void
 }) {
-  const date = value ? new Date(value + 'T12:00:00') : undefined
   return (
     <div className="field">
       {label}
-      <Pop
-        wide
-        label={label}
-        trigger={
-          <span>
-            <CalendarDays />
-            {dateLabel(value) || 'Set date'}
-          </span>
-        }
-      >
-        {(close) => (
-          <div className="calendar">
-            <DayPicker
-              mode="single"
-              selected={date}
-              defaultMonth={date}
-              onSelect={(d) => {
-                change(
-                  d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '',
-                )
-                close()
-              }}
-            />
-            <DateEntry
-              value={value}
-              label={label}
-              select={(v) => {
-                change(v)
-                close()
-              }}
-            />
-          </div>
-        )}
+      <Pop wide label={label} trigger={<span><CalendarDays />{showDate(value) || 'Set date'}</span>}>
+        {(close) => <DateEntry value={value} label={label} select={(v) => { change(v); close() }} />}
       </Pop>
     </div>
   )

@@ -17,7 +17,8 @@ import {
   percent,
 } from '../core'
 import { Bar, Color, Modal, Select, Sortable } from '../components/ui'
-import { Icons, SymbolIcon } from '../components/library'
+import { Photos, categoryCover, photoUrl } from './covers'
+import { Icons, SymbolIcon, Library } from '../components/library'
 
 export function CategoryForm({
   category,
@@ -29,7 +30,10 @@ export function CategoryForm({
   created?: (c: Category) => void
 }) {
   const { categories, go } = useSpace()
-  const [draft, set] = useState(category || { name: '', description: '', icon: 'Folder', color: '#b4b4b4' })
+  const original = { ...(category || { name: '', description: '', icon: 'Folder', color: '#b4b4b4' }),
+    cover: categoryCover(category) as Category['cover'] }
+  const [draft, set] = useState(original)
+  const coverUrl = photoUrl(draft.cover || '')
   const [remove, ask] = useState(false),
     [to, move] = useState(''),
     [error, fail] = useState(''),
@@ -72,7 +76,6 @@ export function CategoryForm({
       title={remove ? 'Delete category' : category ? 'Edit category' : 'New category'}
       close={async () => {
         if (busy) return
-        const original = category || { name: '', description: '', icon: 'Folder', color: '#b4b4b4' }
         if (
           JSON.stringify(original) !== JSON.stringify(draft) &&
           !(await confirmAction(
@@ -126,6 +129,16 @@ export function CategoryForm({
                 onChange={(e) => set({ ...draft, description: e.target.value })}
               />
             </label>
+            <div className="field">
+              Category cover
+              <Photos value={draft.cover} pick={(cover) => set({ ...draft, cover })} />
+              <div className="tools wrap">
+                {draft.cover?.startsWith('asset:') && <img alt="Selected cover" className="mini" src={coverUrl} />}
+                <Library label="Choose cover" choose={([file]) => set({ ...draft, cover: 'asset:' + file.id })} />
+                <button type="button" aria-pressed={draft.cover === 'none'}
+                  onClick={() => set({ ...draft, cover: 'none' })}>No cover</button>
+              </div>
+            </div>
             <Color label="Icon color" value={draft.color} change={(color) => set({ ...draft, color })} />
           </>
         )}
@@ -170,7 +183,7 @@ export function Categories() {
           Category
         </button>
       </div>
-      <p className="desc my-5">Drag the handles to change the order here and in your sidebar.</p>
+      <p className="desc category-instructions">Drag the handles to change the order here and in your sidebar.</p>
       <Sortable
         className="catgrid"
         ids={categories.map((c) => c.id)}
@@ -194,6 +207,7 @@ export function Categories() {
       >
         {(id) => {
           const c = categories.find((x) => x.id === id)!
+          const photo = photoUrl(categoryCover(c))
           return (
             <>
               <button
@@ -204,9 +218,12 @@ export function Categories() {
                 <Pencil />
               </button>
               <button className="catbody" onClick={() => go('category/' + id)}>
-                <SymbolIcon name={c.icon} color={c.color} />
+                <span className="category-photo">
+                  {photo && <img loading="lazy" alt="" src={photo} />}
+                  <span><SymbolIcon name={c.icon} color={c.color} /></span>
+                </span>
                 <h3>{c.name}</h3>
-                <span className="desc">{c.description}</span>
+                {c.description && <span className="desc">{c.description}</span>}
                 <span className="line">
                   <span>{c.total} items</span>
                   <span>{c.completed} completed</span>

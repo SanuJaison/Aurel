@@ -40,12 +40,19 @@ import {
 } from '../core'
 import { Modal, Select, Day, Tags, Sortable } from '../components/ui'
 import { Library, AssetView, SymbolIcon } from '../components/library'
+import { Photos, categoryCover, photoUrl } from './covers'
+import { coverPhotos } from '../core'
 import { CategoryForm } from './categories'
-export function Cover({ item }: { item: Pick<ItemDraft, 'cover' | 'coverImage'> }) {
+export function Cover({ item }: { item: Pick<ItemDraft, 'cover' | 'coverImage'> & {categoryId?: string} }) {
+  const space = useSpace()
+  const cover = item.cover === -2
+    ? categoryCover(space?.categories.find((c) => c.id === item.categoryId))
+    : coverPhotos[item.cover - 8]
+  const url = item.coverImage ? pathFor(item.coverImage) : photoUrl(cover || '')
   return (
     <div className={'photo photo-' + item.cover}>
-      {item.coverImage ? (
-        <img alt="" loading="lazy" src={pathFor(item.coverImage)} />
+      {url ? (
+        <img alt="" loading="lazy" src={url} />
       ) : item.cover >= 0 ? (
         <i />
       ) : (
@@ -208,6 +215,14 @@ export function ItemEditor({ item, category }: { item?: Item; category?: string 
         </label>
         <div className="field">
           Cover image
+          <button type="button" className="use-category-cover" aria-pressed={draft.cover === -2 && !draft.coverImage}
+            onClick={() => patch({ cover: -2, coverImage: '' })}>
+            <span><Cover item={{ categoryId: draft.categoryId, cover: -2, coverImage: '' }} /></span>
+            Use category cover
+            {draft.cover === -2 && !draft.coverImage && <Check />}
+          </button>
+          <Photos value={!draft.coverImage ? coverPhotos[draft.cover - 8] : undefined}
+            pick={(_, i) => patch({ cover: 8 + i, coverImage: '' })} />
           <div className="picks">
             {Array.from({ length: 8 }, (_, i) => (
               <button

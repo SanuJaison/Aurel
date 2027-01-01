@@ -177,7 +177,7 @@ export const blank = (categoryId: string, currency: string) => ({
   status: 'Not started',
   priority: 'Medium',
   starred: false,
-  cover: 0,
+  cover: -2,
   coverImage: '',
   location: '',
   targetDate: '',

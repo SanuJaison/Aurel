@@ -1,3 +1,5 @@
+import { PrivacyPanel, visibilityNotice } from './privacy-panel'
+import { InstallApp } from './install'
 import { InlineAlert } from '../components/feedback'
 import { ChangeLock } from './lock'
 import { useState } from 'react'
@@ -162,10 +164,10 @@ export function Auth({ modeColor }: { modeColor: 'dark' | 'light' }) {
               </h1>
               <p className="desc">
                 {registerMode
-                  ? 'Start a private bucket list of your own.'
+                  ? 'Build your personal bucket list.'
                   : resetMode
                     ? 'Use your saved code to reset your password and set a new app lock.'
-                    : 'Sign in to your private bucket list.'}
+                    : 'Sign in to your bucket list.'}
               </p>
               <form onSubmit={submit} noValidate>
                 {registerMode && (
@@ -221,6 +223,7 @@ export function Auth({ modeColor }: { modeColor: 'dark' | 'light' }) {
                 {(error || Object.keys(errors).length > 0) && (
                   <InlineAlert>{error || Object.values(errors)[0]?.message}</InlineAlert>
                 )}
+                {!resetMode && <small className="desc">{visibilityNotice}</small>}
                 <button className="primary" disabled={isSubmitting}>
                   {isSubmitting
                     ? 'Please wait…'
@@ -527,6 +530,8 @@ export function Settings() {
             {busy === 'backup' ? 'Preparing…' : 'Download full backup'}
           </button>
         </div>
+        <PrivacyPanel />
+        <InstallApp />
         <button className="filter" onClick={() => go('customize#feedback')}>
           Alerts, sounds and animations <ArrowRight />
         </button>

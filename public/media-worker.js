@@ -1,10 +1,49 @@
 // Native images, fonts and video range requests cannot set custom headers.
-// Ask only the requesting tab, for this request. No Cache Storage or credentials at rest.
-self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()))
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+// Ask only the requesting tab. Never cache private data or unlock credentials.
+// The build inserts the public asset list. The Vite dev worker never caches files.
+const shell = null
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    (async () => {
+      if (shell) {
+        const cache = await caches.open(shell.name)
+        await cache.addAll(shell.urls.map((url) => new Request(url, { cache: 'reload' })))
+      }
+      await self.skipWaiting()
+    })(),
+  )
+})
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys()) {
+        if (key.startsWith('aurel-shell-') && key !== shell?.name) await caches.delete(key)
+      }
+      await self.clients.claim()
+    })(),
+  )
+})
 self.addEventListener('fetch', (event) => {
   const request = event.request
   const url = new URL(request.url)
+  if (
+    shell &&
+    request.method === 'GET' &&
+    url.origin === self.location.origin &&
+    url.pathname !== '/api' &&
+    !url.pathname.startsWith('/api/')
+  ) {
+    if (request.mode === 'navigate') {
+      event.respondWith(
+        fetch(request).catch(async () => (await caches.open(shell.name)).match('/index.html')),
+      )
+    } else if (shell.urls.includes(url.pathname)) {
+      event.respondWith(
+        (async () => (await (await caches.open(shell.name)).match(url.pathname)) || fetch(request))(),
+      )
+    }
+    return
+  }
   if (
     request.method !== 'GET' ||
     url.origin !== self.location.origin ||

@@ -1,3 +1,4 @@
+import { visibilityNotice } from './privacy-panel'
 import { useRef, useState, type PointerEvent } from 'react'
 import { motion } from 'framer-motion'
 import {
@@ -297,6 +298,7 @@ export function LockScreen({ method, mode }: { method: LockMethod | null; mode: 
           <LockKeyhole />
         </div>
         <h1>{recover ? 'Recover access' : method ? 'Unlock Aurel' : 'Set up your app lock'}</h1>
+        {!recover && <small className="desc">{visibilityNotice}</small>}
         {recover ? (
           <>
             <p className="desc">
