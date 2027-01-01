@@ -3,13 +3,47 @@ import { MapPin } from 'lucide-react'
 import { confirmAction, message, notify, send, updateUser, useSpace, type User } from '../core'
 
 export const visibilityNotice =
-  'Authorized Aurel administrators can review your profile, list entries, notes, uploaded files and device information. Location sharing is optional.'
+  'Authorized Aurel administrators can review your profile, list entries, notes, uploaded files and device information. When you unlock, Aurel shows your online status, an estimated network location and device details. You can disable the estimates and extra details below. Sharing coordinates is optional.'
 
 export function PrivacyPanel() {
   const { user } = useSpace()
   const point = user.sharedLocation
   const [busy, setBusy] = useState(false)
 
+  async function share(key: 'shareNetwork' | 'shareDevice') {
+    if (busy) return
+    const enabled = user[key] !== false
+    const term = key === 'shareNetwork' ? 'network location' : 'extra device details'
+    if (
+      !(await confirmAction(
+        enabled ? 'Stop sharing ' + term + '?' : 'Share ' + term + '?',
+        enabled
+          ? 'Previously shared ' + term + ' will be removed.'
+          : 'Administrators will see this information when you unlock your space.',
+        enabled ? 'Stop sharing' : 'Share',
+      ))
+    )
+      return
+    setBusy(true)
+    try {
+      updateUser(
+        await send<User>(
+          'account/sharing',
+          {
+            shareNetwork: user.shareNetwork !== false,
+            shareDevice: user.shareDevice !== false,
+            [key]: !enabled,
+          },
+          'PUT',
+        ),
+      )
+      notify('Privacy settings updated')
+    } catch (e) {
+      notify(message(e), 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
   async function change(remove: boolean) {
     if (busy) return
     if (
@@ -53,6 +87,40 @@ export function PrivacyPanel() {
         Account ID
         <input readOnly value={user.id} onClick={(e) => e.currentTarget.select()} />
       </label>
+      <button
+        type="button"
+        className="toggle"
+        role="switch"
+        disabled={busy}
+        aria-checked={user.shareNetwork !== false}
+        onClick={() => share('shareNetwork')}
+      >
+        Share network estimate{' '}
+        <span>
+          <i />
+        </span>
+      </button>
+      <p className="desc">
+        City, region and country inferred by the hosting network. VPNs can affect accuracy. This is
+        separate from sharing a location below.
+      </p>
+      <button
+        type="button"
+        className="toggle"
+        role="switch"
+        disabled={busy}
+        aria-checked={user.shareDevice !== false}
+        onClick={() => share('shareDevice')}
+      >
+        Share extra device details{' '}
+        <span>
+          <i />
+        </span>
+      </button>
+      <p className="desc">
+        Platform, model if available, language, time zone, screen, system theme, app mode and touch
+        support. A basic browser and OS summary remains visible.
+      </p>
       {point && (
         <p>
           Shared {new Date(point.sharedAt).toLocaleDateString()} · {point.latitude}°, {point.longitude}°

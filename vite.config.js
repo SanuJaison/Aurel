@@ -24,6 +24,7 @@ function apiProxy(mode) {
 
 export default defineConfig(({ command, mode }) => {
   const proxy = command === 'serve' && mode !== 'identity' ? apiProxy(mode) : undefined
+  const viewer = mode === 'viewer'
   return mode === 'identity'
     ? {
         root: resolveHere('./preview/'),
@@ -37,13 +38,18 @@ export default defineConfig(({ command, mode }) => {
         resolve: { dedupe: ['react', 'react-dom'] },
         plugins: [react(), tailwindcss()],
         preview: { proxy },
+        base: viewer ? '/space/' : '/',
         build: {
+          ...(viewer ? { outDir: resolveHere('./dist/viewer'), copyPublicDir: false } : {}),
           rolldownOptions: {
             output: {
               codeSplitting: {
                 groups: [
                   { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
-                  { name: 'motion', test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/ },
+                  {
+                    name: 'motion',
+                    test: /node_modules[\\/](framer-motion|motion-dom|motion-utils)[\\/]/,
+                  },
                   {
                     name: 'calendar',
                     test: /node_modules[\\/](react-day-picker|@daypicker|date-fns)[\\/]/,

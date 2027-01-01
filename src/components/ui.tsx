@@ -31,7 +31,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { DayPicker } from 'react-day-picker'
 import { HexColorPicker } from 'react-colorful'
 import { X, Check, ChevronDown, GripVertical, CalendarDays, Plus, Search } from 'lucide-react'
-import { classes, unique, today } from '../core'
+import { classes, unique, today, reviewing } from '../core'
 export function Modal({
   title,
   close,
@@ -166,7 +166,9 @@ export function Pop({
     document.addEventListener('keydown', escape, true)
     const el = refs.floating.current
     const frame = requestAnimationFrame(() =>
-      el?.querySelector<HTMLElement>('input, [aria-selected=true],button')?.focus({ preventScroll: true }),
+      el
+        ?.querySelector<HTMLElement>('input, [aria-selected=true],button')
+        ?.focus({ preventScroll: true }),
     )
     return () => {
       cancelAnimationFrame(frame)
@@ -324,7 +326,11 @@ function formatDateInput(raw: string) {
   return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/')
 }
 
-function DateEntry({ value, label, select }: {
+function DateEntry({
+  value,
+  label,
+  select,
+}: {
   value: string
   label: string
   select: (v: string) => void
@@ -333,7 +339,9 @@ function DateEntry({ value, label, select }: {
   const initial = value ? new Date(value + 'T12:00:00') : new Date()
   const [month, setMonth] = useState(initial)
   const iso = typed.split('/').reverse().join('-')
-  const valid = typed.length === 10 && Number.isFinite(Date.parse(iso)) &&
+  const valid =
+    typed.length === 10 &&
+    Number.isFinite(Date.parse(iso)) &&
     new Date(iso).toISOString().slice(0, 10) === iso
   const invalid = typed.length === 10 && !valid
   const update = (input: HTMLInputElement) => {
@@ -357,8 +365,13 @@ function DateEntry({ value, label, select }: {
         selected={valid ? new Date(iso + 'T12:00:00') : undefined}
         month={month}
         onMonthChange={setMonth}
-        onSelect={(day) => select(day ?
-          new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10) : '')}
+        onSelect={(day) =>
+          select(
+            day
+              ? new Date(day.getTime() - day.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+              : '',
+          )
+        }
       />
       <div className="line">
         <input
@@ -383,18 +396,28 @@ function DateEntry({ value, label, select }: {
           }}
         />
         {typed !== showDate(value) ? (
-          <button type="button" disabled={!valid} onClick={() => select(iso)}>Apply</button>
+          <button type="button" disabled={!valid} onClick={() => select(iso)}>
+            Apply
+          </button>
         ) : (
-          <button type="button" onClick={() => select(today())}>Today</button>
+          <button type="button" onClick={() => select(today())}>
+            Today
+          </button>
         )}
-        <button type="button" onClick={() => select('')}>Clear</button>
+        <button type="button" onClick={() => select('')}>
+          Clear
+        </button>
       </div>
       {invalid && <small role="alert">Enter a valid day, month and four-digit year.</small>}
     </div>
   )
 }
 
-export function Day({ label, value, change }: {
+export function Day({
+  label,
+  value,
+  change,
+}: {
   label: string
   value: string
   change: (v: string) => void
@@ -402,8 +425,26 @@ export function Day({ label, value, change }: {
   return (
     <div className="field">
       {label}
-      <Pop wide label={label} trigger={<span><CalendarDays />{showDate(value) || 'Set date'}</span>}>
-        {(close) => <DateEntry value={value} label={label} select={(v) => { change(v); close() }} />}
+      <Pop
+        wide
+        label={label}
+        trigger={
+          <span>
+            <CalendarDays />
+            {showDate(value) || 'Set date'}
+          </span>
+        }
+      >
+        {(close) => (
+          <DateEntry
+            value={value}
+            label={label}
+            select={(v) => {
+              change(v)
+              close()
+            }}
+          />
+        )}
       </Pop>
     </div>
   )
@@ -493,6 +534,16 @@ export function Sortable({
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
+  if (reviewing)
+    return (
+      <div className={'sorter ' + className}>
+        {ids.map((id) => (
+          <div className="sortable" key={id}>
+            {children(id)}
+          </div>
+        ))}
+      </div>
+    )
   return (
     <DndContext
       sensors={sensors}

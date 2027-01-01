@@ -8,7 +8,11 @@ Vite uses port **5173** for development. Requests to `/api` go through the Vite 
 
 Build with `npm run build` and serve `dist` over HTTPS. The build generates the public app shell cache and the manifest names the app icons. Use **Settings → Install Aurel** or your browser's install menu. On iPhone and iPad use Safari's **Share → Add to Home Screen**.
 
-The app can launch offline and display its connection screen. User data, unlock credentials and uploaded files are excluded from the offline cache. Location sharing is optional and user initiated in **Settings → Privacy & access**.
+The app can launch offline and display its connection screen. User data, unlock credentials and uploaded files are excluded from the offline cache. An unlocked visit reports presence every 30 seconds. **Settings → Privacy & access** lets users remove a one-time coordinate snapshot and disable the network estimate and extra device details separately. The Vercel function at `/api/network` returns city, region and country when available. Local Vite returns no estimate.
+
+## Admin workspace viewer
+
+Run `npm run build:viewer` after changing the workspace UI to export the same components, branding and covers to the sibling `admin/public/space` directory. Commit that export in the admin repository. The independent admin build serves the viewer in its own frame. Its requests go only to the admin's read-only workspace routes and scoped media endpoints. It does not register a service worker or send presence updates.
 
 The [cover photo credits](docs/cover-photos.md) list the bundled photo sources. New items follow their category cover. Existing item covers remain unchanged until edited.
 

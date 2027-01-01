@@ -11,12 +11,18 @@ export const cache = new QueryClient({
     queries: { networkMode: 'always', staleTime: 30000, retry: false, refetchOnWindowFocus: false },
   },
 })
+// Only the dedicated viewer build uses the admin API. An ordinary URL cannot enable it.
+export const reviewing = import.meta.env.MODE === 'viewer'
+const owner = reviewing ? new URLSearchParams(location.search).get('user') : null
+if (reviewing && (!owner || !/^[a-f0-9]{24}$/.test(owner) || window.parent === window))
+  throw Error('Open this space through Aurel Admin.')
+const prefix = reviewing ? '/api/admin/users/' + owner + '/' : '/api/'
 const revisions = new Map<string, number>()
 export function refreshAsset(id: string) {
   revisions.set(id, Date.now())
 }
 export function pathFor(id: string) {
-  return '/api/media/' + id + (revisions.has(id) ? '?v=' + revisions.get(id) : '')
+  return prefix + 'media/' + id + (revisions.has(id) ? '?v=' + revisions.get(id) : '')
 }
 
 // Rasterize locally so an uploaded logo is always inert when served as a media file.
@@ -45,10 +51,16 @@ export async function prepareFile(file: File): Promise<File> {
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
   const started = visit()
   const form = data instanceof FormData
-  const res = await fetch('/api/' + path, {
+  if (
+    reviewing &&
+    (method !== 'GET' ||
+      !/^(?:auth\/me|dashboard\/(?:summary|recent|upcoming)|categories|items|media)(?:\?|$)/.test(path))
+  )
+    throw Error('This space is read-only.')
+  const res = await fetch(prefix + (reviewing ? 'space/' : '') + path, {
     method,
     headers: {
-      'X-Aurel': 'web',
+      'X-Aurel': reviewing ? 'admin' : 'web',
       ...privateHeaders(),
       ...(!form && data ? { 'Content-Type': 'application/json' } : {}),
     },
@@ -65,6 +77,8 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   const json = await res.json().catch(() => null)
   if (started !== visit()) throw Error('Your space is locked.')
   if (!res.ok || !json) {
+    if (reviewing && [401, 423].includes(res.status))
+      window.parent.postMessage('aurel-session-ended', location.origin)
     if (res.status === 423 && json?.data?.locked) clearVisit(json.data)
     if (
       res.status === 401 &&
@@ -165,7 +179,7 @@ export async function privateFile(id: string) {
   const response = await fetch(pathFor(id), { headers: privateHeaders() })
   if (!response.ok) throw Error('One file could not be downloaded. Try again.')
   const blob = await response.blob()
-  if (started !== visit() || !hasAccess()) throw Error('Your space is locked.')
+  if (started !== visit() || (!reviewing && !hasAccess())) throw Error('Your space is locked.')
   return blob
 }
 export const blank = (categoryId: string, currency: string) => ({

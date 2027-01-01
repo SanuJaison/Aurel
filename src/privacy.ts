@@ -1,7 +1,7 @@
 // A visit ends when this document is discarded or hidden. Never persist this key.
 let grant = ''
 let generation = 0
-const worker = navigator.serviceWorker
+const worker = import.meta.env.MODE === 'viewer' ? undefined : navigator.serviceWorker
 worker?.addEventListener('message', (event) => {
   if (event.data === 'aurel-media' && event.source === worker.controller)
     event.ports[0]?.postMessage(document.hidden ? '' : grant)

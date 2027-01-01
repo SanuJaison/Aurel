@@ -1,6 +1,7 @@
 import { InlineAlert } from '../components/feedback'
 import { confirmAction } from '../signals'
 import { useState, useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
@@ -26,6 +27,7 @@ import {
 } from 'lucide-react'
 import {
   useSpace,
+  reviewing,
   useUI,
   show,
   notify,
@@ -57,6 +59,7 @@ import { Cover, changeItem } from './item'
 
 export function Add({ category }: { category?: string }) {
   const { title } = useSpace()
+  if (reviewing) return null
   return (
     <motion.button
       whileTap={{ scale: 0.96 }}
@@ -127,33 +130,41 @@ function Card({ entry, index }: { entry: Item; index: number }) {
           )}
         </span>
       </button>
-      <button
-        className={'star ' + (entry.starred ? 'filled' : '')}
-        aria-label={(entry.starred ? 'Unstar ' : 'Star ') + entry.title}
-        aria-pressed={entry.starred}
-        onClick={async () => {
-          if (
-            p.feedback.confirmStar &&
-            !(await confirmAction(
-              entry.starred ? 'Remove from Starred?' : 'Add to Starred?',
-              entry.title,
-              entry.starred ? 'Remove star' : 'Star item',
-            ))
-          )
-            return
-          if (await changeItem(entry, { starred: !entry.starred }))
-            notify(entry.starred ? 'Removed from Starred' : 'Added to Starred', 'info')
-        }}
-      >
-        <Star />
-      </button>
+      {reviewing ? (
+        entry.starred && (
+          <span className="star filled" aria-label="Starred">
+            <Star />
+          </span>
+        )
+      ) : (
+        <button
+          className={'star ' + (entry.starred ? 'filled' : '')}
+          aria-label={(entry.starred ? 'Unstar ' : 'Star ') + entry.title}
+          aria-pressed={entry.starred}
+          onClick={async () => {
+            if (
+              p.feedback.confirmStar &&
+              !(await confirmAction(
+                entry.starred ? 'Remove from Starred?' : 'Add to Starred?',
+                entry.title,
+                entry.starred ? 'Remove star' : 'Star item',
+              ))
+            )
+              return
+            if (await changeItem(entry, { starred: !entry.starred }))
+              notify(entry.starred ? 'Removed from Starred' : 'Added to Starred', 'info')
+          }}
+        >
+          <Star />
+        </button>
+      )}
     </motion.article>
   )
 }
 const filters = { status: '', priority: '', category: '', tag: '', sort: 'Newest first' }
 export function Collection({ page, category }: { page: string; category?: string }) {
   const { categories, summary, title, p } = useSpace()
-  const scope = new URLSearchParams(location.search).get('scope')
+  const scope = new URLSearchParams(useLocation().search).get('scope')
   const [pending, setPending] = useState(scope === 'pending')
   const [filter, apply] = useState({
       ...filters,
@@ -184,6 +195,7 @@ export function Collection({ page, category }: { page: string; category?: string
     items = data.data?.pages.flatMap((page) => page.items) || []
   const [saving, order] = useState<string[] | null>(null)
   const manual =
+    !reviewing &&
     filter.sort === 'Custom order' &&
     !term &&
     !pending &&
@@ -329,11 +341,13 @@ export function Collection({ page, category }: { page: string; category?: string
           <h2>
             {term || num || pending || filter.status
               ? 'No matches'
-              : done
-                ? 'Your completed items will appear here'
-                : page === 'starred'
-                  ? 'Star an item to keep it here'
-                  : 'What would you like to do?'}
+              : reviewing
+                ? 'No items here yet'
+                : done
+                  ? 'Your completed items will appear here'
+                  : page === 'starred'
+                    ? 'Star an item to keep it here'
+                    : 'What would you like to do?'}
           </h2>
           {term || num || pending || filter.status ? (
             <button
@@ -347,7 +361,7 @@ export function Collection({ page, category }: { page: string; category?: string
               Clear filters
             </button>
           ) : (
-            <span className="desc">Use the add button above to start a new entry.</span>
+            !reviewing && <span className="desc">Use the add button above to start a new entry.</span>
           )}
         </div>
       )}
@@ -474,14 +488,16 @@ export function Gallery() {
     <>
       <div className="line heading">
         <h1>{title('gallery')}</h1>
-        <Library
-          label={mode === 'audio' ? 'Add sounds' : mode === 'font' ? 'Add fonts' : 'Add files'}
-          kind={
-            mode === 'audio' ? 'audio' : mode === 'font' ? 'font' : mode === 'image' ? 'image' : 'media'
-          }
-          multiple
-          choose={() => notify('Added to gallery')}
-        />
+        {!reviewing && (
+          <Library
+            label={mode === 'audio' ? 'Add sounds' : mode === 'font' ? 'Add fonts' : 'Add files'}
+            kind={
+              mode === 'audio' ? 'audio' : mode === 'font' ? 'font' : mode === 'image' ? 'image' : 'media'
+            }
+            multiple
+            choose={() => notify('Added to gallery')}
+          />
+        )}
       </div>
       <div className="filters">
         <div className="tabs">
@@ -533,21 +549,25 @@ export function Gallery() {
           </div>
           <p className="desc">{(selected.size / 1024 / 1024).toFixed(2)} MB</p>
           {error && <InlineAlert>{error}</InlineAlert>}
-          <input
-            type="file"
-            hidden
-            ref={picker}
-            accept={types[selected.kind]}
-            onChange={(e) => {
-              setFile(e.target.files?.[0] || null)
+          {!reviewing && (
+            <input
+              type="file"
+              hidden
+              ref={picker}
+              accept={types[selected.kind]}
+              onChange={(e) => {
+                setFile(e.target.files?.[0] || null)
 
-              fail('')
-              e.target.value = ''
-            }}
-          />
+                fail('')
+                e.target.value = ''
+              }}
+            />
+          )}
           {replacement ? (
             <>
-              <p>Replace this file with “{replacement.name}” everywhere it’s used? This can’t be undone.</p>
+              <p>
+                Replace this file with “{replacement.name}” everywhere it’s used? This can’t be undone.
+              </p>
               <div className="tools wrap">
                 <button className="filter" disabled={busy} onClick={() => setFile(null)}>
                   Cancel
@@ -577,14 +597,18 @@ export function Gallery() {
                 <ArrowDownToLine />
                 Download
               </button>
-              <button className="filter" onClick={() => picker.current?.click()}>
-                <Upload />
-                Replace
-              </button>
-              <button className="danger" disabled={busy} onClick={remove}>
-                <Trash2 />
-                Delete
-              </button>
+              {!reviewing && (
+                <>
+                  <button className="filter" onClick={() => picker.current?.click()}>
+                    <Upload />
+                    Replace
+                  </button>
+                  <button className="danger" disabled={busy} onClick={remove}>
+                    <Trash2 />
+                    Delete
+                  </button>
+                </>
+              )}
             </div>
           )}
         </Modal>
@@ -632,7 +656,7 @@ export function Dashboard() {
         <Add />
       </div>
       <div className="dashboard">
-        {!visible.length && (
+        {!reviewing && !visible.length && (
           <button className="filter" onClick={() => go('customize#layout')}>
             Choose dashboard widgets
           </button>
@@ -674,7 +698,7 @@ export function Dashboard() {
                 </>
               ) : w === 'Categories' ? (
                 <div className="mini-cats">
-                  {!categories.length && (
+                  {!reviewing && !categories.length && (
                     <button onClick={() => show({ type: 'category' })}>
                       <Plus />
                       Create category

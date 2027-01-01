@@ -1,7 +1,15 @@
+import { usePresence } from './features/presence'
 import { useScrolling } from './hooks/useScrolling'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createRoot } from 'react-dom/client'
-import { createBrowserRouter, RouterProvider, useNavigate, useLocation, Navigate } from 'react-router-dom'
+import {
+  createMemoryRouter,
+  createBrowserRouter,
+  RouterProvider,
+  useNavigate,
+  useLocation,
+  Navigate,
+} from 'react-router-dom'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { motion, MotionConfig } from 'framer-motion'
 import {
@@ -22,6 +30,7 @@ import {
   cache,
   Context,
   useData,
+  reviewing,
   useUI,
   send,
   updateUser,
@@ -60,9 +69,11 @@ import './styles/covers.css'
 function Sheets() {
   const modal = useUI((s) => s.modal)
   if (!modal) return null
+  if (reviewing && modal.type !== 'detail' && modal.type !== 'alerts') return null
   if (modal.type === 'item') return <ItemEditor item={modal.item} category={modal.category} />
   if (modal.type === 'detail' && modal.item) return <Details item={modal.item} />
-  if (modal.type === 'category') return <CategoryForm category={modal.category} close={() => show(null)} />
+  if (modal.type === 'category')
+    return <CategoryForm category={modal.category} close={() => show(null)} />
   if (modal.type === 'alerts') return <Alerts />
   if (modal.type === 'logout') return <Logout />
   return null
@@ -161,8 +172,10 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
   ).map((id) => cat.data!.find((c) => c.id === id)!)
   const summary = totals.data
   const progress = percent(summary.finished, summary.total)
-  const nav = sorted(Object.keys(routes), p.nav).filter(
-    (k) => !p.hidden.includes(k) || ['settings', 'items', 'customize'].includes(k),
+  const nav = sorted(Object.keys(routes), p.nav).filter((k) =>
+    reviewing
+      ? !['settings', 'customize'].includes(k) && (!p.hidden.includes(k) || k === 'items')
+      : !p.hidden.includes(k) || ['settings', 'items', 'customize'].includes(k),
   )
   const logo = <WorkspaceBrand name={p.name} logo={p.logo} />
   const changeTheme = async () => {
@@ -194,7 +207,9 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
             (p.columns ? ' custom-cols' : '')
           }
         >
-          {side && <button className="backdrop" aria-label="Dismiss menu" onClick={() => toggle(false)} />}
+          {side && (
+            <button className="backdrop" aria-label="Dismiss menu" onClick={() => toggle(false)} />
+          )}
           <aside ref={drawer}>
             <div className="brand">
               <button className="brand-link" aria-label="Home" onClick={() => go(p.home)}>
@@ -222,7 +237,11 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
                     <span>{title(k)}</span>
                     {['items', 'starred', 'completed'].includes(k) && (
                       <small>
-                        {k === 'items' ? summary.total : k === 'starred' ? summary.stars : summary.finished}
+                        {k === 'items'
+                          ? summary.total
+                          : k === 'starred'
+                            ? summary.stars
+                            : summary.finished}
                       </small>
                     )}
                   </button>
@@ -230,16 +249,18 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
               </nav>
               <div className="caption">
                 <span>{title('categories')}</span>
-                <button
-                  className="icon"
-                  aria-label="Add category"
-                  onClick={() => {
-                    toggle(false)
-                    show({ type: 'category' })
-                  }}
-                >
-                  <Plus />
-                </button>
+                {!reviewing && (
+                  <button
+                    className="icon"
+                    aria-label="Add category"
+                    onClick={() => {
+                      toggle(false)
+                      show({ type: 'category' })
+                    }}
+                  >
+                    <Plus />
+                  </button>
+                )}
               </div>
               <nav className="categories" aria-label="Categories">
                 {categories.map((c) => (
@@ -270,7 +291,13 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
                   </p>
                 </div>
               )}
-              <button className="about" aria-label="Account" onClick={() => go('settings')}>
+              <button
+                className="about"
+                aria-label="Account"
+                onClick={() =>
+                  reviewing ? window.parent.postMessage('aurel-profile', location.origin) : go('settings')
+                }
+              >
                 {p.avatar ? (
                   <img className="avatar" alt="" src={pathFor(p.avatar)} />
                 ) : (
@@ -303,9 +330,11 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
                 {!value && <kbd>Ctrl K</kbd>}
               </div>
               <div className="tools">
-                <button className="icon" title="Lock now" aria-label="Lock now" onClick={lockNow}>
-                  <LockKeyhole />
-                </button>
+                {!reviewing && (
+                  <button className="icon" title="Lock now" aria-label="Lock now" onClick={lockNow}>
+                    <LockKeyhole />
+                  </button>
+                )}
                 {p.reminders && (
                   <button
                     className="icon bell"
@@ -316,14 +345,16 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
                     {summary.due > 0 && <i />}
                   </button>
                 )}
-                <button
-                  className="icon theme"
-                  aria-label="Appearance mode"
-                  title={'Appearance · ' + p.mode}
-                  onClick={() => setMode(draft?.mode || p.mode)}
-                >
-                  {p.mode === 'system' ? <Monitor /> : mode === 'dark' ? <Moon /> : <Sun />}
-                </button>
+                {!reviewing && (
+                  <button
+                    className="icon theme"
+                    aria-label="Appearance mode"
+                    title={'Appearance · ' + p.mode}
+                    onClick={() => setMode(draft?.mode || p.mode)}
+                  >
+                    {p.mode === 'system' ? <Monitor /> : mode === 'dark' ? <Moon /> : <Sun />}
+                  </button>
+                )}
               </div>
             </div>
             <motion.div
@@ -333,7 +364,7 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.18 }}
             >
-              {missing ? (
+              {missing || (reviewing && (page === 'settings' || page === 'customize')) ? (
                 <StatusScreen p={p} screen="missing" action={() => go(p.home)} />
               ) : page === 'settings' ? (
                 <Settings />
@@ -396,6 +427,7 @@ function App() {
   const online = useNetwork()
   const me = useQuery({ queryKey: ['me'], queryFn: () => api<User | Locked | null>('auth/me') })
   const session = me.data && !('locked' in me.data) ? me.data : null
+  usePresence(reviewing ? null : session)
   const locked = me.data && 'locked' in me.data ? me.data : null
   useEffect(() => {
     const hide = () => {
@@ -436,7 +468,7 @@ function App() {
     </>
   )
 }
-const router = createBrowserRouter([{ path: '*', element: <App /> }])
+const router = (reviewing ? createMemoryRouter : createBrowserRouter)([{ path: '*', element: <App /> }])
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={cache}>
     <RouterProvider router={router} />

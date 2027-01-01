@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build:viewer": "vite build --mode viewer && node scripts/export-viewer.mjs",
     "build": "tsc -p tsconfig.json && vite build && node scripts/build-worker.mjs",
     "lint": "eslint . && tsc -p tsconfig.json",
     "preview": "vite preview",

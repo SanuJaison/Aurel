@@ -30,8 +30,10 @@ export function CategoryForm({
   created?: (c: Category) => void
 }) {
   const { categories, go } = useSpace()
-  const original = { ...(category || { name: '', description: '', icon: 'Folder', color: '#b4b4b4' }),
-    cover: categoryCover(category) as Category['cover'] }
+  const original = {
+    ...(category || { name: '', description: '', icon: 'Folder', color: '#b4b4b4' }),
+    cover: categoryCover(category) as Category['cover'],
+  }
   const [draft, set] = useState(original)
   const coverUrl = photoUrl(draft.cover || '')
   const [remove, ask] = useState(false),
@@ -133,10 +135,20 @@ export function CategoryForm({
               Category cover
               <Photos value={draft.cover} pick={(cover) => set({ ...draft, cover })} />
               <div className="tools wrap">
-                {draft.cover?.startsWith('asset:') && <img alt="Selected cover" className="mini" src={coverUrl} />}
-                <Library label="Choose cover" choose={([file]) => set({ ...draft, cover: 'asset:' + file.id })} />
-                <button type="button" aria-pressed={draft.cover === 'none'}
-                  onClick={() => set({ ...draft, cover: 'none' })}>No cover</button>
+                {draft.cover?.startsWith('asset:') && (
+                  <img alt="Selected cover" className="mini" src={coverUrl} />
+                )}
+                <Library
+                  label="Choose cover"
+                  choose={([file]) => set({ ...draft, cover: 'asset:' + file.id })}
+                />
+                <button
+                  type="button"
+                  aria-pressed={draft.cover === 'none'}
+                  onClick={() => set({ ...draft, cover: 'none' })}
+                >
+                  No cover
+                </button>
               </div>
             </div>
             <Color label="Icon color" value={draft.color} change={(color) => set({ ...draft, color })} />
@@ -172,18 +184,25 @@ export function CategoryForm({
     </Modal>
   )
 }
+import { reviewing } from '../core'
 export function Categories() {
   const { categories, go, p, save, title } = useSpace()
   return (
     <>
       <div className="line heading">
         <h1>{title('categories')}</h1>
-        <button className="primary" onClick={() => show({ type: 'category' })}>
-          <Plus />
-          Category
-        </button>
+        {!reviewing && (
+          <button className="primary" onClick={() => show({ type: 'category' })}>
+            <Plus />
+            Category
+          </button>
+        )}
       </div>
-      <p className="desc category-instructions">Drag the handles to change the order here and in your sidebar.</p>
+      {!reviewing && (
+        <p className="desc category-instructions">
+          Drag the handles to change the order here and in your sidebar.
+        </p>
+      )}
       <Sortable
         className="catgrid"
         ids={categories.map((c) => c.id)}
@@ -210,17 +229,21 @@ export function Categories() {
           const photo = photoUrl(categoryCover(c))
           return (
             <>
-              <button
-                className="icon edit"
-                aria-label={'Edit ' + c.name}
-                onClick={() => show({ type: 'category', category: c })}
-              >
-                <Pencil />
-              </button>
+              {!reviewing && (
+                <button
+                  className="icon edit"
+                  aria-label={'Edit ' + c.name}
+                  onClick={() => show({ type: 'category', category: c })}
+                >
+                  <Pencil />
+                </button>
+              )}
               <button className="catbody" onClick={() => go('category/' + id)}>
                 <span className="category-photo">
                   {photo && <img loading="lazy" alt="" src={photo} />}
-                  <span><SymbolIcon name={c.icon} color={c.color} /></span>
+                  <span>
+                    <SymbolIcon name={c.icon} color={c.color} />
+                  </span>
                 </span>
                 <h3>{c.name}</h3>
                 {c.description && <span className="desc">{c.description}</span>}
@@ -237,7 +260,7 @@ export function Categories() {
       {!categories.length && (
         <div className="empty">
           <FolderPlus />
-          Create your first category to get started.
+          {reviewing ? 'No categories' : 'Create your first category to get started.'}
         </div>
       )}
     </>

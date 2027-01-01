@@ -26,7 +26,7 @@ export function categoryCover(category?: Partial<Category>): string {
 
 export function photoUrl(key: string) {
   if (key.startsWith('asset:')) return pathFor(key.slice(6))
-  return coverPhotos.find((k) => k === key) ? '/covers/' + key + '.webp' : ''
+  return coverPhotos.find((k) => k === key) ? import.meta.env.BASE_URL + 'covers/' + key + '.webp' : ''
 }
 
 export function Photos({
