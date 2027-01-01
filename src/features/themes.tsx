@@ -1,3 +1,4 @@
+import { DesignPicker, designVariables } from './design'
 import { resolved } from './palettes'
 import {
   Check,
@@ -27,7 +28,13 @@ export function useMode(mode: Prefs['mode']): Mode {
   const light = useSyncExternalStore(subscribe, () => media.matches)
   return mode === 'system' ? (light ? 'light' : 'dark') : mode
 }
-export function ModePicker({ value, change }: { value: Prefs['mode']; change: (v: Prefs['mode']) => void }) {
+export function ModePicker({
+  value,
+  change,
+}: {
+  value: Prefs['mode']
+  change: (v: Prefs['mode']) => void
+}) {
   return (
     <div className="mode-choice">
       {(['system', 'light', 'dark'] as const).map((mode) => {
@@ -98,7 +105,7 @@ export function SurfacePicker({ p, edit }: { p: Surface; edit: (v: Partial<Surfa
   return (
     <div className="surface-picker stack">
       <div className="theme-heading">
-        <h3>Surface finish</h3>
+        <h3>Glass finish</h3>
         <div className="mode-choice" role="group" aria-label="Surface finish">
           {finishes.map(([name, Icon, glassBlur, glassOpacity]) => (
             <button
@@ -136,7 +143,10 @@ export function ThemePicker({ p, edit }: { p: Prefs; edit: (v: Partial<Prefs>) =
     active = selectedTheme(p)
   const colors = resolved(p[mode], mode)
   const style = Object.fromEntries(
-    Object.entries({ ...colors, ...atmosphere(colors, mode) }).map(([k, v]) => ['--' + k, v]),
+    Object.entries({ ...colors, ...atmosphere(colors, mode), ...designVariables(p) }).map(([k, v]) => [
+      '--' + k,
+      v,
+    ]),
   ) as CSSProperties
   return (
     <div className="panel full themes-panel">
@@ -148,6 +158,7 @@ export function ThemePicker({ p, edit }: { p: Prefs; edit: (v: Partial<Prefs>) =
         </span>
       </div>
       <ModePicker value={p.mode} change={(mode) => edit({ mode })} />
+      <DesignPicker p={p} edit={edit} />
       <SurfacePicker p={p} edit={edit} />
       <div
         className="theme-sample"

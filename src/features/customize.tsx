@@ -1,3 +1,4 @@
+import { designVariables } from './design'
 import { atmosphere, resolved } from './palettes'
 import { useState, useLayoutEffect, useEffect } from 'react'
 import { useBlocker } from 'react-router-dom'
@@ -60,6 +61,7 @@ export function useAppearance(p: Prefs) {
     const custom =
       Object.keys(p[mode]).length === Object.keys(labels).length ? resolved(p[mode], mode) : p[mode]
     const values: Record<string, string> = {
+      ...designVariables(p),
       ...atmosphere({ ...colorsFor('Aurel', mode), ...custom }, mode),
       radius: p.radius + 'px',
       'radius-sm': Math.round(p.radius * 0.625) + 'px',

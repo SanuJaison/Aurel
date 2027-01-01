@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { coverPhotos, defaults, pathFor, type Category } from '../core'
+import { coverPhotos, defaultCover, defaults, pathFor, type Category } from '../core'
 
 const names = [
   'Cinema',
@@ -14,6 +14,7 @@ const names = [
   'Mountain trail',
   'Ocean',
   'Forest',
+  'My Neighbor Totoro',
 ]
 
 export function categoryCover(category?: Partial<Category>): string {
@@ -21,10 +22,11 @@ export function categoryCover(category?: Partial<Category>): string {
   const index = defaults.findIndex(
     ([name, icon]) => name === category?.name || (category?.isDefault && category.icon === icon),
   )
-  return coverPhotos[index] ?? 'forest'
+  return defaultCover(index) ?? 'forest'
 }
 
 export function photoUrl(key: string) {
+  if (key === 'anime') return import.meta.env.BASE_URL + 'covers/anime.jpg'
   if (key.startsWith('asset:')) return pathFor(key.slice(6))
   return coverPhotos.find((k) => k === key) ? import.meta.env.BASE_URL + 'covers/' + key + '.webp' : ''
 }

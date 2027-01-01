@@ -58,6 +58,7 @@ import './styles/app.css'
 import './styles/feedback.css'
 import './styles/covers.css'
 import './styles/glass.css'
+import './styles/design.css'
 import './features/welcome.css'
 
 function Sheets() {
@@ -109,7 +110,8 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
     updateUser(account)
     const current = useUI.getState()
     if (current.draft && !commitDesign) current.preview({ ...current.draft, ...changes })
-    await bust()
+    // Appearance-only saves don't change any list, file or category data.
+    if (account.preferences.days !== user.preferences.days) void bust()
   }
   useEffect(() => {
     const timeout = setTimeout(() => find(value), 190)
@@ -457,7 +459,7 @@ function App() {
   }, [])
   // Existing accounts may still have the older preference shape until the first save.
   const user =
-    session && (session.preferences.glassBlur == null || !session.preferences.feedback)
+    session && (session.preferences.design == null || !session.preferences.parts || session.preferences.glassBlur == null || !session.preferences.feedback)
       ? { ...session, preferences: { ...defaults, ...session.preferences } }
       : session
   const p = user?.preferences || defaults

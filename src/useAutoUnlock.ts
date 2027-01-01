@@ -35,7 +35,7 @@ export function useAutoUnlock(
     }
     if (!method || method === 'pattern' || busy || deleting.current || value.trim().length < 6) return
     if (sent.current === value) return
-    const delay = method === 'phrase' ? 950 : value.length === 12 ? 0 : 500
+    const delay = method === 'phrase' ? 700 : value.length === 12 ? 0 : 320
     const timer = setTimeout(() => afterPause(value), delay)
     return () => clearTimeout(timer)
   }, [method, value, busy])

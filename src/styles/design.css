@@ -1,0 +1,243 @@
+:root {
+  --soft-light: #ffffff12;
+  --soft-dark: #0007;
+}
+:root[data-theme='light'] {
+  --soft-light: #ffffffdc;
+  --soft-dark: #22274530;
+}
+:root body:not(:has(.wallpaper))::before {
+  background-image: var(--canvas, var(--art));
+}
+:root[data-theme='light'] body:not(:has(.wallpaper))::before {
+  filter: var(--canvas-filter);
+}
+:root body::after {
+  opacity: calc(var(--art-opacity) * var(--canvas-glow, var(--tint)));
+}
+:root
+  body
+  :is(
+    .panel,
+    .welcome-card,
+    .empty,
+    .list article,
+    .cards-Compact article,
+    .cards-Framed article,
+    .catgrid .sortable,
+    .theme-sample > div,
+    .minilist button,
+    .stats button,
+    .mini-cats button
+  ) {
+  background-color: var(--cards-fill);
+  background-image: var(--cards-shine);
+  border: var(--cards-width) solid var(--cards-edge);
+  box-shadow: var(--cards-shadow);
+  backdrop-filter: var(--cards-filter);
+  border-radius: var(--cards-curve, var(--radius-lg));
+}
+:root body :is(aside, .top, .scene-controls) {
+  background-color: var(--navigation-fill);
+  background-image: var(--navigation-shine);
+  border: var(--navigation-width) solid var(--navigation-edge);
+  box-shadow: var(--navigation-shadow);
+  backdrop-filter: var(--navigation-filter);
+  border-radius: var(--navigation-curve, var(--radius-lg));
+}
+:root body :is(.sheet, .popup, .savebar, .connection-badge, .toast[data-style='Glass']) {
+  background-color: var(--dialogs-fill);
+  background-image: var(--dialogs-shine);
+  border: var(--dialogs-width) solid var(--dialogs-edge);
+  box-shadow: var(--dialogs-shadow);
+  backdrop-filter: var(--dialogs-filter);
+  border-radius: var(--dialogs-curve, var(--radius-lg));
+}
+:root
+  body
+  :is(.primary:not(.destructive), .filter, .top .icon, .welcome-card header button, .preview-action) {
+  background-color: var(--buttons-fill);
+  background-image: var(--buttons-shine);
+  border: var(--buttons-width) solid var(--buttons-edge);
+  box-shadow: var(--buttons-shadow);
+  backdrop-filter: var(--buttons-filter);
+  border-radius: var(--buttons-curve, var(--button-radius));
+}
+:root
+  body
+  :is(
+    input:not(
+      [type='range'],
+      [type='search'],
+      [type='checkbox'],
+      [type='file'],
+      [type='color'],
+      .combo input
+    ),
+    textarea,
+    .select,
+    .search,
+    .combo
+  ) {
+  background-color: var(--inputs-fill);
+  background-image: var(--inputs-shine);
+  border: var(--inputs-width) solid var(--inputs-edge);
+  box-shadow: var(--inputs-shadow);
+  backdrop-filter: var(--inputs-filter);
+  border-radius: var(--inputs-curve, var(--button-radius));
+}
+:root body :is(.tabs, .segment, .mode-choice, .lock-options button) {
+  background-color: var(--tabs-fill);
+  background-image: var(--tabs-shine);
+  border: var(--tabs-width) solid var(--tabs-edge);
+  box-shadow: var(--tabs-shadow);
+  backdrop-filter: var(--tabs-filter);
+  border-radius: var(--tabs-curve, var(--button-radius));
+}
+
+:root body :is(.primary:not(.destructive), .preview-action) {
+  background-color: var(--buttons-accent);
+  color: var(--on-primary);
+}
+:root body :is(.primary, .filter, .select):enabled:hover {
+  filter: brightness(1.08);
+  border-color: var(--accent);
+}
+:root body .combo input {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:root body :is(.modal-heading, .commit) {
+  background: var(--dialogs-fill);
+}
+:root body :is(nav .selected, nav .selected:hover) {
+  background: var(--navigation-active);
+  box-shadow: var(--navigation-shadow);
+}
+:root
+  body
+  :is(
+    .tabs i,
+    .tabs.sub button.selected,
+    .mode-choice [aria-pressed='true'],
+    .lock-options [aria-pressed='true'],
+    .segment button.selected
+  ) {
+  background: var(--tabs-active);
+  box-shadow: var(--tabs-shadow);
+}
+:root body .toggle span {
+  box-shadow: var(--tabs-shadow);
+  background-image: var(--tabs-shine);
+}
+:root body .toggle[aria-checked='true'] span {
+  background-color: var(--tabs-accent);
+}
+:root body .popup [role='option'][aria-selected='true'] {
+  background: var(--dialogs-active);
+}
+:root body .top .icon {
+  border-radius: min(50%, var(--buttons-curve, var(--button-radius)));
+}
+:root body .theme-sample::before {
+  background-image: var(--canvas);
+}
+:root body .theme-sample[data-mode='light']::before {
+  filter: var(--canvas-filter);
+}
+:root body .theme-sample::after {
+  opacity: calc(var(--art-opacity) * var(--canvas-glow));
+}
+.design-picker {
+  gap: 14px;
+}
+.design-options,
+.part-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 184px), 1fr));
+  gap: 12px;
+}
+.part-grid {
+  align-items: end;
+}
+.design-options {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.design-options button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 2px 11px;
+  position: relative;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: color-mix(in srgb, var(--background) 76%, transparent);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+  transition:
+    background-color 0.18s,
+    border-color 0.18s;
+}
+.design-options button:hover {
+  border-color: var(--accent);
+}
+.design-options button[aria-pressed='true'] {
+  background: var(--active);
+  color: var(--text);
+  border-color: var(--primary);
+}
+.design-options button svg {
+  position: absolute;
+  right: 9px;
+  top: 8px;
+  width: 15px;
+  height: 15px;
+}
+.design-sample {
+  width: 62px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  border-style: solid;
+  padding: 6px;
+}
+.design-sample i {
+  width: 20px;
+  height: 4px;
+  background: var(--text);
+  opacity: 0.45;
+  border-radius: 8px;
+}
+.design-sample b {
+  width: 14px;
+  height: 14px;
+  background: var(--primary);
+  border-radius: 35%;
+}
+.part-toggle {
+  justify-content: space-between;
+  width: 100%;
+}
+.part-toggle[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.design-picker {
+  container-type: inline-size;
+}
+@container (max-width:505px) {
+  .design-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root body :is(aside, .top, .panel, .welcome-card, .sheet, .popup, .savebar, .filter, .tabs, .select) {
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+}

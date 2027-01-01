@@ -6,7 +6,7 @@ import { join, sep } from 'node:path'
 const files = readdirSync('dist', { recursive: true })
   .map((p) => p.split(sep).join('/'))
   .filter((p) =>
-    /^(?:index\.html|manifest\.webmanifest|(?:assets|branding|covers|favicon)\/.+\.(?:js|css|svg|webp|png|woff2))$/.test(
+    /^(?:index\.html|manifest\.webmanifest|(?:assets|branding|covers|favicon)\/.+\.(?:js|css|svg|webp|jpg|png|woff2))$/.test(
       p,
     ),
   )

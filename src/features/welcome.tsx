@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { DesignPicker } from './design'
 import { z } from 'zod'
 import { MotionConfig } from 'framer-motion'
 import { ArrowLeft, ArrowRight, SlidersHorizontal } from 'lucide-react'
@@ -20,9 +21,22 @@ const scenes = [
 // Only public scene numbers and display preferences belong on a shared sign-in screen.
 const key = 'aurel.welcome.appearance'
 const appearance = preferencesSchema
-  .pick({ mode: true, glassBlur: true, glassOpacity: true, radius: true, buttonRadius: true })
+  .pick({
+    design: true,
+    parts: true,
+    mode: true,
+    glassBlur: true,
+    glassOpacity: true,
+    radius: true,
+    buttonRadius: true,
+  })
   .extend({
-    scene: z.number().int().min(0).max(scenes.length - 1).default(0),
+    scene: z
+      .number()
+      .int()
+      .min(0)
+      .max(scenes.length - 1)
+      .default(0),
     seconds: z.number().int().min(4).max(60).default(8),
     backdropOpacity: preferencesSchema.shape.backdropOpacity.default(100),
   })
@@ -41,10 +55,29 @@ export function Welcome({ locked }: { locked: Locked | null }) {
   const [draft, setDraft] = useState<Appearance | null>(null)
   const [storageError, setStorageError] = useState(false)
   const p = draft ?? saved
-  const { mode: colorMode, glassBlur, glassOpacity, radius, buttonRadius, backdropOpacity } = p
+  const {
+    mode: colorMode,
+    design,
+    parts,
+    glassBlur,
+    glassOpacity,
+    radius,
+    buttonRadius,
+    backdropOpacity,
+  } = p
   const settings = useMemo(
-    () => ({ ...emptyPrefs(), mode: colorMode, glassBlur, glassOpacity, radius, buttonRadius, backdropOpacity }),
-    [colorMode, glassBlur, glassOpacity, radius, buttonRadius, backdropOpacity],
+    () => ({
+      ...emptyPrefs(),
+      mode: colorMode,
+      design,
+      parts,
+      glassBlur,
+      glassOpacity,
+      radius,
+      buttonRadius,
+      backdropOpacity,
+    }),
+    [colorMode, design, parts, glassBlur, glassOpacity, radius, buttonRadius, backdropOpacity],
   )
   const mode = useAppearance(settings)
   const [image, caption] = scenes[p.scene]
@@ -59,8 +92,7 @@ export function Welcome({ locked }: { locked: Locked | null }) {
       setStorageError(true)
     }
   }
-  const move = (by: number) =>
-    apply({ ...saved, scene: (p.scene + by + scenes.length) % scenes.length })
+  const move = (by: number) => apply({ ...saved, scene: (p.scene + by + scenes.length) % scenes.length })
 
   // Only a deliberate choice changes the starting photo for the next visit.
   // Manual navigation, returning to the tab and closing preferences restart the interval.
@@ -87,18 +119,20 @@ export function Welcome({ locked }: { locked: Locked | null }) {
     <MotionConfig reducedMotion="user">
       <main className="access">
         <div className="scene" aria-hidden="true">
-          {scenes.map(([name]) => name === 'glass' ? (
-            <div className="silver" key={name} data-active={image === name} />
-          ) : (
-            <img
-              key={name}
-              decoding="async"
-              fetchPriority={image===name?"high":"low"}
-              data-active={image === name}
-              src={import.meta.env.BASE_URL + 'covers/' + name + '.webp'}
-              alt=""
-            />
-          ))}
+          {scenes.map(([name]) =>
+            name === 'glass' ? (
+              <div className="silver" key={name} data-active={image === name} />
+            ) : (
+              <img
+                key={name}
+                decoding="async"
+                fetchPriority={image === name ? 'high' : 'low'}
+                data-active={image === name}
+                src={import.meta.env.BASE_URL + 'covers/' + name + '.webp'}
+                alt=""
+              />
+            ),
+          )}
         </div>
         <section className="welcome-card">
           <header className="line">
@@ -122,7 +156,9 @@ export function Welcome({ locked }: { locked: Locked | null }) {
             <ArrowLeft />
           </button>
           <div>
-            <small>0{p.scene + 1} / 0{scenes.length}</small>
+            <small>
+              0{p.scene + 1} / 0{scenes.length}
+            </small>
             <span key={image}>{caption}</span>
           </div>
           <button className="icon" aria-label="Next background" onClick={() => move(1)}>
@@ -133,6 +169,7 @@ export function Welcome({ locked }: { locked: Locked | null }) {
           <Modal title="Sign-in appearance" close={() => setDraft(null)}>
             <p className="desc">For sign-in, registration and app lock on this browser only.</p>
             <ModePicker value={draft.mode} change={(mode) => edit({ mode })} />
+            <DesignPicker p={draft} edit={edit} />
             <SurfacePicker p={draft} edit={edit} />
             <div className="surface-picker stack">
               <Range
@@ -167,7 +204,9 @@ export function Welcome({ locked }: { locked: Locked | null }) {
               >
                 Reset
               </button>
-              <button className="filter" onClick={() => setDraft(null)}>Cancel</button>
+              <button className="filter" onClick={() => setDraft(null)}>
+                Cancel
+              </button>
               <button className="primary" onClick={() => apply(draft)}>
                 Apply
               </button>

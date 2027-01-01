@@ -16,9 +16,11 @@ Finish drawing a pattern to unlock. PINs and passphrases are checked after a sho
 
 ## Appearance
 
+The Anime to Watch cover is [a still from My Neighbor Totoro](https://www.ghibli.jp/gallery/totoro019.jpg), © 1988 Studio Ghibli. [Official gallery and usage note](https://www.ghibli.jp/works/totoro/).
+
 On the sign-in, registration and app-lock screens, the background changes every eight seconds. The arrows switch scenes immediately and restart the timer. Open the sliders beside the Aurel logo to adjust the interval from 4 to 60 seconds and preview display mode, blur, panel opacity, background intensity and corner shape. **Apply** saves these display choices for anyone using this browser. **Cancel** returns to the previous settings. The welcome screen uses bundled photos and artwork only.
 
-Once unlocked, use **Customize → Appearance** for the account's own settings. Choose **Clear**, **Frosted** or **Solid**, or adjust the sliders. **Live preview** temporarily applies the design while editing. **Save changes** saves it to the account. Background intensity applies to Aurel's artwork. A custom wallpaper uses its own image opacity setting.
+Once unlocked, use **Customize → Appearance** for the account's own settings. Select an overall style, then use **Customize parts** to override individual surfaces. **Match all parts** clears only these overrides. Glass and Liquid use the **Clear**, **Frosted** and **Solid** finishes and the blur and opacity sliders. **Live preview** temporarily applies the design while editing. **Save changes** saves it to the account. Background intensity applies to Aurel's artwork. A custom wallpaper uses its own image opacity setting.
 
 ## Inbox
 
