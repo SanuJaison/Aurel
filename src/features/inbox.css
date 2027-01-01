@@ -1,0 +1,141 @@
+.sheet:has(.mailbox) {
+  background:
+    linear-gradient(132deg, #ffffff0c, transparent 45%, #ffffff06),
+    color-mix(in srgb, var(--surface) 82%, transparent);
+  backdrop-filter: blur(26px) saturate(140%);
+  box-shadow:
+    inset 0 1px 1px #ffffff18,
+    0 20px 70px #0003;
+}
+.mailbox .mail-history,
+.mailbox textarea {
+  scrollbar-width: none;
+}
+.mailbox .mail-history::-webkit-scrollbar,
+.mailbox textarea::-webkit-scrollbar {
+  display: none;
+}
+.mail-count {
+  position: absolute;
+  right: -4px;
+  top: -3px;
+  min-width: 18px;
+  border-radius: 50px;
+  padding: 1px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--text);
+  color: var(--background);
+}
+.mailbox,
+.mailbox form,
+.mailbox label,
+.mail-history {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.mailbox label {
+  gap: 7px;
+}
+.mailbox textarea {
+  resize: vertical;
+  line-height: 1.5;
+  scrollbar-width: none;
+}
+.mail-actions,
+.mail-targets,
+.mail-row,
+.mail-back {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mail-actions {
+  flex-wrap: wrap;
+}
+.mail-actions button {
+  flex: 1 1 180px;
+}
+.mail-back {
+  justify-self: start;
+  color: var(--muted);
+  font-size: 14px;
+}
+.mailbox .mail-history small {
+  font-family: var(--body);
+  font-size: 12px;
+}
+.mailbox small,
+.mail-row span span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.mail-targets,
+.mail-row,
+.mail-history > div {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 14px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  box-shadow: inset 0 1px 0 #ffffff09;
+  backdrop-filter: blur(14px);
+}
+.mail-targets,
+.mail-row {
+  width: 100%;
+  text-align: left;
+  justify-content: start;
+  transition: background var(--fast);
+}
+.mail-targets span {
+  margin-left: auto;
+}
+.mail-row > span:first-child {
+  color: var(--muted);
+}
+.mail-row > span:nth-child(2) {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+}
+.mail-row span span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mail-row i {
+  width: 8px;
+  height: 8px;
+  background: var(--primary);
+  border-radius: 50%;
+}
+.mail-history {
+  overflow: auto;
+  max-height: clamp(170px, 34dvh, 410px);
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.mail-history > div {
+  justify-self: start;
+  max-width: 94%;
+}
+.mail-targets:hover,
+.mail-row:hover,
+.mail-history .mine {
+  background: var(--active);
+}
+.mail-history .mine {
+  justify-self: end;
+}
+.mail-history p {
+  margin: 5px 0 0;
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.mailbox [role='alert'] {
+  color: var(--error);
+}
+.mailbox form button {
+  justify-self: end;
+}

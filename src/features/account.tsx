@@ -1,3 +1,4 @@
+import { ContactButtons } from './inbox'
 import { PrivacyPanel, visibilityNotice } from './privacy-panel'
 import { InstallApp } from './install'
 import { InlineAlert } from '../components/feedback'
@@ -532,6 +533,18 @@ export function Settings() {
         </div>
         <PrivacyPanel />
         <InstallApp />
+        <section className="panel full">
+          <div className="line wrap">
+            <h3>Help and feedback</h3>
+            <button className="filter" onClick={() => show({ type: 'inbox' })}>
+              View inbox <ArrowRight />
+            </button>
+          </div>
+          <p className="desc">
+            Send a suggestion or tell us what went wrong. Replies appear in your inbox.
+          </p>
+          <ContactButtons />
+        </section>
         <button className="filter" onClick={() => go('customize#feedback')}>
           Alerts, sounds and animations <ArrowRight />
         </button>

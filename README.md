@@ -10,6 +10,10 @@ Build with `npm run build` and serve `dist` over HTTPS. The build generates the 
 
 The app can launch offline and display its connection screen. User data, unlock credentials and uploaded files are excluded from the offline cache. An unlocked visit reports presence every 30 seconds. **Settings → Privacy & access** lets users remove a one-time coordinate snapshot and disable the network estimate and extra device details separately. The Vercel function at `/api/network` returns city, region and country when available. For a browser on the same machine, Vite requests that estimate from Aurel’s Vercel endpoint without cookies or client headers. Set `API_NETWORK_ORIGIN` in `.env.local` to use your own HTTPS deployment, or leave its value empty to disable the development lookup. Remote clients of the dev server never inherit its location.
 
+## Inbox
+
+Use the bell or **Settings → Help and feedback** to send suggestions and problem reports. The private inbox shows administrator replies and notifications. A reply field appears only when the conversation accepts replies. Messages are available in the app and included in account exports.
+
 ## Admin workspace viewer
 
 Run `npm run build:viewer` after changing the workspace UI to export the same components, branding and covers to the sibling `admin/public/space` directory. Commit that export in the admin repository. The independent admin build serves the viewer in its own frame. Its requests go only to the admin's read-only workspace routes and scoped media endpoints. It does not register a service worker or send presence updates.
@@ -34,7 +38,7 @@ The [cover photo credits](docs/cover-photos.md) list the bundled photo sources. 
 
 Create an account, save the recovery code somewhere private and set a separate PIN, passphrase or pattern. Each account starts with eleven editable categories and an empty list. In Customize → Appearance, change the logo and workspace name independently.
 
-Reloading or hiding the page locks the workspace. Save edits before switching away. Use the lock button in the header to lock immediately, or change your lock in Settings → Security. The saved recovery code lets you reset your password and lock together. Private media playback needs service workers, available on localhost and HTTPS.
+Refreshing the same active tab can resume the current session with a one-use ticket. Hiding the page, opening a new visit or using Lock now still requires the app lock. Save edits before switching away. Use the lock button in the header to lock immediately, or change your lock in Settings → Security. The saved recovery code lets you reset your password and lock together. Private media playback needs service workers, available on localhost and HTTPS.
 
 [Using Aurel](docs/overview.md) · [Development and verification](DEVELOPMENT.md) · [Architecture](docs/architecture.md) · [Design system](docs/design-system.md) · [Backend](https://github.com/SanuJaison/Aurel-Backend)
 

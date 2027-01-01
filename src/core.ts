@@ -96,7 +96,8 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     }
     throw Error(json?.error?.message || 'The service is unavailable. Please try again.')
   }
-  if (path.startsWith('auth/') && json.data?.grant) await beginVisit(json.data.grant, started)
+  if (path.startsWith('auth/') && json.data?.grant)
+    await beginVisit(json.data.grant, started, json.data.reload)
   return json.data
 }
 export const send = <T>(path: string, data: unknown, method = 'POST') => api<T>(path, method, data)
@@ -110,6 +111,7 @@ export async function upload(files: File[], type = 'media') {
 export type Modal =
   | { type: 'item' | 'detail'; item?: Item; category?: string }
   | { type: 'category'; category?: Category }
+  | { type: 'inbox'; section?: 'feedback' | 'problem' }
   | { type: 'alerts' | 'settings' | 'logout' }
   | null
 interface UI {

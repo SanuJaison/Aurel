@@ -1,3 +1,4 @@
+import { prepareReload, takeReloadTicket } from './privacy'
 import { usePresence } from './features/presence'
 import { useScrolling } from './hooks/useScrolling'
 import { useState, useEffect, useRef, useLayoutEffect } from 'react'
@@ -20,7 +21,6 @@ import {
   Monitor,
   Menu,
   PanelLeft,
-  Bell,
   ChevronRight,
   X,
   LockKeyhole,
@@ -52,6 +52,7 @@ import {
   feedbackSchema,
 } from './core'
 import { Auth, Settings, Logout } from './features/account'
+import { Inbox, Notifications } from './features/inbox'
 import { WorkspaceBrand } from './components/brand'
 import { LockScreen } from './features/lock'
 import { Customize, useAppearance } from './features/customize'
@@ -75,6 +76,7 @@ function Sheets() {
   if (modal.type === 'category')
     return <CategoryForm category={modal.category} close={() => show(null)} />
   if (modal.type === 'alerts') return <Alerts />
+  if (modal.type === 'inbox') return <Inbox section={modal.section} />
   if (modal.type === 'logout') return <Logout />
   return null
 }
@@ -335,16 +337,7 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
                     <LockKeyhole />
                   </button>
                 )}
-                {p.reminders && (
-                  <button
-                    className="icon bell"
-                    aria-label="Upcoming targets"
-                    onClick={() => show({ type: 'alerts' })}
-                  >
-                    <Bell />
-                    {summary.due > 0 && <i />}
-                  </button>
-                )}
+                <Notifications due={summary.due} reminders={p.reminders} />
                 {!reviewing && (
                   <button
                     className="icon theme"
@@ -425,7 +418,17 @@ function Entry() {
 }
 function App() {
   const online = useNetwork()
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api<User | Locked | null>('auth/me') })
+  const me = useQuery({
+    queryKey: ['me'],
+    queryFn: async () => {
+      const ticket = !reviewing && takeReloadTicket()
+      if (ticket) {
+        const result = await send<{ user: User | Locked }>('auth/resume', { ticket }).catch(() => null)
+        if (result) return result.user
+      }
+      return api<User | Locked | null>('auth/me')
+    },
+  })
   const session = me.data && !('locked' in me.data) ? me.data : null
   usePresence(reviewing ? null : session)
   const locked = me.data && 'locked' in me.data ? me.data : null
@@ -433,11 +436,14 @@ function App() {
     const hide = () => {
       if (document.hidden) lockNow()
     }
+    const leave = (event: PageTransitionEvent) => {
+      if (!prepareReload(event)) lockNow()
+    }
     document.addEventListener('visibilitychange', hide)
-    window.addEventListener('pagehide', lockNow)
+    window.addEventListener('pagehide', leave)
     return () => {
       document.removeEventListener('visibilitychange', hide)
-      window.removeEventListener('pagehide', lockNow)
+      window.removeEventListener('pagehide', leave)
     }
   }, [])
   // Existing accounts may still have the older preference shape until the first save.
