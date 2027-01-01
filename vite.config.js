@@ -1,13 +1,30 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
+import { existsSync, readFileSync } from 'node:fs'
+import { parseEnv } from 'node:util'
 import { fileURLToPath } from 'node:url'
 
 const resolveHere = (path) => fileURLToPath(new URL(path, import.meta.url))
 
-const proxy = { '/api': { target: 'http://127.0.0.1:4100' } }
-export default defineConfig(({ mode }) =>
-  mode === 'identity'
+function apiProxy(mode) {
+  const { API_TARGET, API_PORT } = loadEnv(mode, resolveHere('./'), 'API_')
+  if (API_TARGET) {
+    const url = new URL(API_TARGET)
+    if (url.protocol !== 'https:' || url.origin + '/' !== url.href)
+      throw Error('API_TARGET must be an HTTPS origin without a path or credentials.')
+    return { '/api': { target: url.origin, changeOrigin: true } }
+  }
+  // Read the sibling project's port only in the Vite server. Never expose its env to the client.
+  const file = resolveHere('../backend/.env')
+  const port = Number(API_PORT || (existsSync(file) && parseEnv(readFileSync(file, 'utf8')).PORT) || 4100)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error('Invalid API port.')
+  return { '/api': { target: 'http://127.0.0.1:' + port } }
+}
+
+export default defineConfig(({ command, mode }) => {
+  const proxy = command === 'serve' && mode !== 'identity' ? apiProxy(mode) : undefined
+  return mode === 'identity'
     ? {
         root: resolveHere('./preview/'),
         plugins: [react()],
@@ -19,7 +36,6 @@ export default defineConfig(({ mode }) =>
         root: resolveHere('./'),
         resolve: { dedupe: ['react', 'react-dom'] },
         plugins: [react(), tailwindcss()],
-        optimizeDeps: { exclude: ['@aurel/shared'] },
         preview: { proxy },
         build: {
           rolldownOptions: {
@@ -42,10 +58,10 @@ export default defineConfig(({ mode }) =>
         server: {
           proxy,
           fs: {
-            allow: ['src', 'public', 'index.html', 'node_modules', '../backend/shared', 'docs/preview'].map(
-              (dir) => resolveHere('./' + dir),
+            allow: ['src', 'public', 'index.html', 'node_modules', 'docs/preview'].map((dir) =>
+              resolveHere('./' + dir),
             ),
           },
         },
-      },
-)
+      }
+})

@@ -1,8 +1,10 @@
 import { create } from 'zustand'
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
-import type { Category, Prefs, User, Item, Summary, Asset } from '../../backend/shared/index'
-export * from '../../backend/shared/index'
+import type { Category, Prefs, User, Item, Summary, Asset, Locked } from './shared'
+import { beginVisit, endVisit, hasAccess, privateHeaders, visit } from './privacy'
+import { clearFeedback } from './signals'
+export * from './shared'
 export { notify, confirmAction } from './signals'
 export const cache = new QueryClient({
   defaultOptions: {
@@ -41,10 +43,15 @@ export async function prepareFile(file: File): Promise<File> {
   }
 }
 export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+  const started = visit()
   const form = data instanceof FormData
   const res = await fetch('/api/' + path, {
     method,
-    headers: { 'X-Aurel': 'web', ...(!form && data ? { 'Content-Type': 'application/json' } : {}) },
+    headers: {
+      'X-Aurel': 'web',
+      ...privateHeaders(),
+      ...(!form && data ? { 'Content-Type': 'application/json' } : {}),
+    },
     body: form ? data : data ? JSON.stringify(data) : undefined,
   }).catch(() => {
     throw Error(
@@ -53,9 +60,12 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
         : 'You’re offline. Check your connection and try again.',
     )
   })
+  if (started !== visit()) throw Error('Your space is locked.')
   if (res.status === 204) return undefined as T
   const json = await res.json().catch(() => null)
+  if (started !== visit()) throw Error('Your space is locked.')
   if (!res.ok || !json) {
+    if (res.status === 423 && json?.data?.locked) clearVisit(json.data)
     if (
       res.status === 401 &&
       ![
@@ -68,12 +78,11 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
         'auth/profile',
       ].includes(path)
     ) {
-      useUI.setState({ draft: null, search: '', live: false, modal: null })
-      cache.clear()
-      cache.setQueryData(['me'], null)
+      clearVisit(null)
     }
-    throw Error(json?.error?.message || 'The local service is unavailable. Please try again.')
+    throw Error(json?.error?.message || 'The service is unavailable. Please try again.')
   }
+  if (path.startsWith('auth/') && json.data?.grant) await beginVisit(json.data.grant, started)
   return json.data
 }
 export const send = <T>(path: string, data: unknown, method = 'POST') => api<T>(path, method, data)
@@ -136,7 +145,29 @@ export const Context = createContext<{
   title: (k: string, def?: string) => string
 }>(null!)
 export const useSpace = () => useContext(Context)
-export const updateUser = (user: User) => cache.setQueryData(['me'], user)
+export const updateUser = (user: User | Locked) => cache.setQueryData(['me'], user)
+export function clearVisit(next: Locked | null, revoke = false) {
+  endVisit(revoke)
+  clearFeedback()
+  revisions.clear()
+  useUI.setState({ draft: null, search: '', live: false, modal: null })
+  void cache.cancelQueries()
+  cache.setQueryData(['me'], next)
+  cache.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
+}
+export function lockNow() {
+  const user = cache.getQueryData<User | Locked>(['me'])
+  if (!user || 'locked' in user || !hasAccess()) return
+  clearVisit({ locked: true, method: user.lockMethod }, true)
+}
+export async function privateFile(id: string) {
+  const started = visit()
+  const response = await fetch(pathFor(id), { headers: privateHeaders() })
+  if (!response.ok) throw Error('One file could not be downloaded. Try again.')
+  const blob = await response.blob()
+  if (started !== visit() || !hasAccess()) throw Error('Your space is locked.')
+  return blob
+}
 export const blank = (categoryId: string, currency: string) => ({
   title: '',
   description: '',

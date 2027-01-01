@@ -9,7 +9,7 @@ The project has two top-level folders. Each owns its own npm installation and sc
 | `frontend/src/components` | Keyboard controls, dialogs, media pickers, icons and drag handles |
 | `frontend/src/features` | Account, collections, dashboard, categories, item editing and personalization |
 | `frontend/src/styles` and `frontend/public/branding` | Layout, motion, theme tokens and local typography |
-| `backend/shared` | Zod contracts and types consumed by both packages |
+| `backend/shared` and `frontend/src/shared.ts` | API schemas and the web client's versioned copy |
 | `backend/src` | Express router, middleware, controllers, Mongoose models, storage and validation |
 | `backend/test` | API and browser checks backed by a disposable database |
 
@@ -21,6 +21,6 @@ React Router handles navigation. TanStack Query manages server state. Zustand re
 
 ## Local development
 
-Run each package separately as described in the [client README](../README.md). Both clients use the source in `backend/shared/index.ts`. The Vite app imports that file directly so the dev server sees changes without depending on a cached copy in node_modules. Install both packages before starting development.
+Run each package separately as described in the [client README](../README.md). Each repository has its own build. When changing the API contracts in `backend/shared/index.ts`, run `npm run sync:shared` in the frontend and commit the updated `src/shared.ts` there.
 
-The design study under `frontend/preview` is an independent entry. It holds no saved journal data. The native client is a future project and can use the [same API](../../backend/docs/mobile-integration-guide.md).
+The design study under `frontend/preview` is an independent entry. It holds no saved journal data. The native client is a future project and can use the [same API](https://github.com/SanuJaison/Aurel-Backend/blob/main/docs/mobile-integration-guide.md).

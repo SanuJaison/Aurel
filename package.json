@@ -8,10 +8,10 @@
     "build": "tsc -p tsconfig.json && vite build",
     "lint": "eslint . && tsc -p tsconfig.json",
     "preview": "vite preview",
-    "design": "vite --mode identity"
+    "design": "vite --mode identity",
+    "sync:shared": "node -e \"require('node:fs').copyFileSync('../backend/shared/index.ts', 'src/shared.ts')\""
   },
   "dependencies": {
-    "@aurel/shared": "file:../backend/shared",
     "@dnd-kit/core": "^6.3.1",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",

@@ -18,7 +18,7 @@ The current phase is local web integration. Start the two packages separately wi
 - [x] Live Vite sign-in and missing-page rendering in a signed-out browser, and API readiness.
 - [x] Chrome checks at widths from 320 to 1440 pixels, including scroll locking and a visible scrollbar.
 
-Run `npm run lint` and `npm run build` in frontend. Run `npm run build`, `npm test` and `npm run test:browser` in backend. Browser tests use the frontend build, temporary accounts and local files. They require an installed Chrome browser. See the [backend notes](../backend/README.md).
+Run `npm run lint` and `npm run build` in frontend. Run `npm run build`, `npm test` and `npm run test:browser` in backend. Browser tests use the frontend build, temporary accounts and local files. They require an installed Chrome browser. See the [backend notes](https://github.com/SanuJaison/Aurel-Backend).
 
 ## Remaining verification and limitations
 

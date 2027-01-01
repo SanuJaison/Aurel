@@ -1,14 +1,23 @@
 # Aurel web
 
-Open Aurel in VS Code. In one terminal, enter `backend` and run `npm run dev`. In a second terminal, enter `frontend` and run `npm run dev`. The two folders have separate packages and lockfiles. A fresh checkout needs `npm ci` in each folder. Use Node 22.18 or later.
+Use Node 22.18 or later. Run `npm ci` and `npm run dev` in this repository. The web client builds independently of the [backend repository](https://github.com/SanuJaison/Aurel-Backend).
 
-The web app runs on Vite and sends requests through its built-in API proxy. All secrets belong in [backend/.env](../backend/.env.example). The frontend needs no environment file.
+Vite uses port **5173** for development. Requests to `/api` go through the Vite proxy. Keep all MongoDB, JWT and Cloudinary secrets in the backend.
+
+## Connect the API
+
+- **Two local repos** — Keep the repos in sibling folders named `frontend` and `backend`. Run `npm run dev` separately in each. Vite reads `PORT` from the sibling backend's `.env` at startup, falling back to 4100 if absent. Restart Vite if the port changes.
+- **Separate local API** — Use `API_PORT` in `.env.local` to override the detected port.
+- **Render API with local Vite** — Set `API_TARGET` in `.env.local` to the Render service's HTTPS origin without `/api`. Set `WEB_ORIGIN` on Render to the exact browser origin, usually `http://localhost:5173`. Restart Vite. See [.env.example](.env.example).
+- **Hosted frontend** — Build `dist` with `npm run build`. Configure the site host to reverse proxy `/api/*` to the API, preserving the path, origin, cookies and range requests. Put that rule before the SPA fallback to `index.html`. Set `WEB_ORIGIN` on the backend to the site's HTTPS origin. Vite's proxy applies only to dev and preview.
 
 ## First visit
 
-Create an account and keep its recovery code somewhere private. Each account starts with eleven editable categories and an empty list. Add items, choose a cover, and attach photos, videos, notes and links. Press Ctrl K or Cmd K to search.
+Create an account, save the recovery code somewhere private and set a separate PIN, passphrase or pattern. Each account starts with eleven editable categories and an empty list. In Customize → Appearance, change the logo and workspace name independently.
 
-[Using Aurel](docs/overview.md) · [Development and verification](DEVELOPMENT.md) · [Architecture](docs/architecture.md) · [Design system](docs/design-system.md) · [Backend](../backend/README.md)
+Reloading or hiding the page locks the workspace. Save edits before switching away. Use the lock button in the header to lock immediately, or change your lock in Settings → Security. The saved recovery code lets you reset your password and lock together. Private media playback needs service workers, available on localhost and HTTPS.
+
+[Using Aurel](docs/overview.md) · [Development and verification](DEVELOPMENT.md) · [Architecture](docs/architecture.md) · [Design system](docs/design-system.md) · [Backend](https://github.com/SanuJaison/Aurel-Backend)
 
 ## Scripts
 
@@ -19,3 +28,4 @@ Create an account and keep its recovery code somewhere private. Each account sta
 | `npm run lint` | Run ESLint on JavaScript and check TypeScript |
 | `npm run preview` | Serve the built application locally with the API proxy |
 | `npm run design` | Open the earlier isolated branding study with temporary fixture data |
+| `npm run sync:shared` | Refresh `src/shared.ts` from the sibling backend after a contract change. Review and commit the updated copy. |

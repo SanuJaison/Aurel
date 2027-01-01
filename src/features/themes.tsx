@@ -1,6 +1,7 @@
 import { Check, Monitor, Moon, Sun, Trash2, Palette, Star } from 'lucide-react'
 import { useSyncExternalStore, type CSSProperties } from 'react'
 import { confirmAction } from '../signals'
+import { WorkspaceBrand } from '../components/brand'
 import type { Prefs } from '../core'
 
 export type Mode = 'light' | 'dark'
@@ -86,12 +87,14 @@ const palettes: Record<string, [string, string, string, string]> = {
   Iris: ['#110f19', '#c3a7ff', '#fbf9ff', '#6948b8'],
   Lilac: ['#161219', '#efbafa', '#fff9ff', '#854296'],
   Rose: ['#160f12', '#ffa4bd', '#fff8fa', '#a82f59'],
+  Crimson: ['#100b0c', '#ff797d', '#fff7f6', '#ac2038'],
   Ember: ['#15100e', '#ffad78', '#fff9f4', '#a64916'],
   Amber: ['#14110d', '#f2c575', '#fffbf4', '#885714'],
   Dune: ['#141311', '#ddc9ac', '#fbf9f5', '#735c40'],
   Alpine: ['#0c1215', '#83d4f4', '#f6fbff', '#106483'],
   Lagoon: ['#091416', '#66ded4', '#f4fcfb', '#006c67'],
   Fern: ['#10140e', '#b4d69a', '#fafcf6', '#446728'],
+  Citron: ['#0d0e09', '#dbe975', '#fcfdf3', '#596700'],
 }
 const names = Object.keys(labels)
 function mix(a: string, b: string, amount: number) {
@@ -164,7 +167,7 @@ export function ThemePicker({ p, edit }: { p: Prefs; edit: (v: Partial<Prefs>) =
             <Palette />
             Preview
           </span>
-          <strong>{p.name || 'Aurel'}</strong>
+          <WorkspaceBrand name={p.name} logo={p.logo} />
           <span>{p.labels.items || 'My bucket list'}</span>
         </div>
         <span className="preview-action" style={{ borderRadius: p.buttonRadius }}>

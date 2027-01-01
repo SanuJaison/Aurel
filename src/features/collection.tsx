@@ -34,7 +34,7 @@ import {
   prepareFile,
   refreshAsset,
   cache,
-  pathFor,
+  privateFile,
   bust,
   message,
   dateLabel,
@@ -559,10 +559,24 @@ export function Gallery() {
             </>
           ) : (
             <div className="tools wrap">
-              <a className="filter" download={selected.name} href={pathFor(selected.id)}>
+              <button
+                className="filter"
+                onClick={async () => {
+                  try {
+                    const blob = await privateFile(selected.id)
+                    const link = document.createElement('a')
+                    link.href = URL.createObjectURL(blob)
+                    link.download = selected.name
+                    link.click()
+                    setTimeout(() => URL.revokeObjectURL(link.href), 5000)
+                  } catch (error) {
+                    notify(message(error), 'error')
+                  }
+                }}
+              >
                 <ArrowDownToLine />
                 Download
-              </a>
+              </button>
               <button className="filter" onClick={() => picker.current?.click()}>
                 <Upload />
                 Replace

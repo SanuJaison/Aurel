@@ -1,4 +1,5 @@
 import { InlineAlert } from '../components/feedback'
+import { ChangeLock } from './lock'
 import { useState } from 'react'
 import { confirmAction } from '../signals'
 import { useForm } from 'react-hook-form'
@@ -10,7 +11,7 @@ import {
   useSpace,
   updateUser,
   show,
-  cache,
+  clearVisit,
   api,
   send,
   notify,
@@ -19,10 +20,10 @@ import {
   email,
   password,
   today,
-  useUI,
   type User,
+  type Locked,
   type Asset,
-  pathFor,
+  privateFile,
 } from '../core'
 import { Cover } from './item'
 import { Modal } from '../components/ui'
@@ -41,8 +42,8 @@ function Code({ code, finish }: { code: string; finish: () => void }) {
       <Shield />
       <h2>Save your recovery code</h2>
       <p className="desc">
-        Use this code with your email if you forget your password. Keep it private. A new code replaces the
-        previous one.
+        Use this code with your email if you forget your password or app lock. Keep it private. A new code
+        replaces the previous one.
       </p>
       <code className="secret">{code}</code>
       <div className="tools wrap">
@@ -103,8 +104,10 @@ function Password({
   )
 }
 export function Auth({ modeColor }: { modeColor: 'dark' | 'light' }) {
-  const [mode, set] = useState<'login' | 'register' | 'reset'>('login'),
-    [result, ready] = useState<{ user: User; recoveryCode: string } | null>(null),
+  const [mode, set] = useState<'login' | 'register' | 'reset'>(
+      new URLSearchParams(location.search).has('recover') ? 'reset' : 'login',
+    ),
+    [result, ready] = useState<{ user: Locked; recoveryCode: string } | null>(null),
     [visible, toggle] = useState(false),
     [error, fail] = useState('')
   const registerMode = mode === 'register',
@@ -133,7 +136,7 @@ export function Auth({ modeColor }: { modeColor: 'dark' | 'light' }) {
       return
     }
     try {
-      const response = await send<{ user: User; recoveryCode?: string }>('auth/' + mode, data)
+      const response = await send<{ user: Locked; recoveryCode?: string }>('auth/' + mode, data)
       if (response.recoveryCode) ready({ user: response.user, recoveryCode: response.recoveryCode })
       else updateUser(response.user)
     } catch (e) {
@@ -161,7 +164,7 @@ export function Auth({ modeColor }: { modeColor: 'dark' | 'light' }) {
                 {registerMode
                   ? 'Start a private bucket list of your own.'
                   : resetMode
-                    ? 'Enter the recovery code you saved for this account.'
+                    ? 'Use your saved code to reset your password and set a new app lock.'
                     : 'Sign in to your private bucket list.'}
               </p>
               <form onSubmit={submit} noValidate>
@@ -254,10 +257,7 @@ export function Logout() {
   async function finish() {
     try {
       await send('auth/logout', {})
-      show(null)
-      useUI.setState({ draft: null, search: '', live: false })
-      cache.clear()
-      cache.setQueryData(['me'], null)
+      clearVisit(null)
       window.location.replace('/')
     } catch (e) {
       fail(message(e))
@@ -353,8 +353,7 @@ export function Settings() {
       const { zipSync, strToU8 } = await import('fflate')
       const files: Record<string, Uint8Array> = { 'journal.json': strToU8(json) }
       for (const asset of result.media) {
-        const r = await fetch(pathFor(asset.id))
-        if (!r.ok) throw Error('One file could not be downloaded. Try again.')
+        const r = await privateFile(asset.id)
         files['files/' + asset.id + '-' + asset.name.replace(/[^a-z0-9. _-]/gi, '_')] = new Uint8Array(
           await r.arrayBuffer(),
         )
@@ -410,6 +409,7 @@ export function Settings() {
         </div>
         <div className="panel">
           <h3>Security</h3>
+          <ChangeLock method={user.lockMethod} />
           <form
             onSubmit={(e) => {
               e.preventDefault()

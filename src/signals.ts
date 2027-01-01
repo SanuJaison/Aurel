@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { Feedback, Prefs } from '../../backend/shared/index'
+import type { Feedback, Prefs } from './shared'
 
 export type Severity = 'success' | 'info' | 'warning' | 'error'
 export type Notice = { id: number; message: string; kind: Severity; preview?: Prefs }
@@ -40,6 +40,12 @@ export function dismiss(id: number) {
 let audio: AudioContext | undefined
 let clip: HTMLAudioElement | undefined
 let cutoff = 0
+export function clearFeedback() {
+  clip?.pause()
+  clearTimeout(cutoff)
+  useSignals.getState().question?.answer(false)
+  useSignals.setState({ notice: null })
+}
 // Unlock only in response to interaction. Never change the device's sound settings.
 export function unlock() {
   if (typeof AudioContext === 'undefined') return

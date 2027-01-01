@@ -1,0 +1,164 @@
+.lock-screen {
+  margin: 0;
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: clamp(14px, 5vw, 52px);
+  background: radial-gradient(
+    ellipse 65% 55% at 50% 0%,
+    color-mix(in srgb, var(--text) 7%, transparent),
+    transparent
+  );
+}
+.lock-card {
+  width: min(100%, 432px);
+  min-width: 0;
+  display: grid;
+  gap: 16px;
+  text-align: center;
+  padding: clamp(18px, 4vw, 36px);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  box-shadow:
+    0 24px 80px #0002,
+    inset 0 1px 0 #ffffff09;
+  backdrop-filter: blur(20px);
+}
+.lock-card .logo {
+  width: 98px;
+  margin: 0 auto 10px;
+}
+.lock-card h1 {
+  font-size: clamp(25px, 4vw, 31px);
+}
+.lock-card .desc {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.lock-seal {
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: linear-gradient(145deg, var(--card), var(--surface));
+  border: 1px solid var(--border);
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--text) 3%, transparent),
+    inset 0 1px 0 #ffffff15;
+  margin: 6px 0;
+}
+.lock-seal svg {
+  width: 25px;
+  height: 25px;
+}
+.lock-form {
+  display: grid;
+  gap: 16px;
+  text-align: left;
+  min-width: 0;
+  margin: 4px 0 0;
+}
+.lock-form .primary {
+  width: 100%;
+  min-height: 48px;
+}
+.lock-form .password input {
+  background: var(--background);
+  min-height: 50px;
+  font-size: 16px;
+}
+.lock-form .lock-pin {
+  font-family: var(--mono);
+  letter-spacing: 0.22em;
+}
+.lock-options,
+.lock-links {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.lock-options {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 5px;
+}
+.lock-options button {
+  flex: 1;
+  flex-direction: column;
+  min-height: 68px;
+  font-size: clamp(11px, 3vw, 13px);
+  gap: 6px;
+  border-radius: 10px;
+}
+.lock-options button:hover {
+  color: var(--text);
+  background: var(--surface);
+}
+.lock-options [aria-pressed='true'] {
+  color: var(--text);
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+.lock-links {
+  padding-top: 6px;
+}
+.lock-links button:hover {
+  color: var(--text);
+}
+.lock-links button:only-child {
+  margin: auto;
+}
+.pattern-field {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+.pattern {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(100%, 224px);
+  aspect-ratio: 1;
+  touch-action: none;
+  user-select: none;
+  background: var(--background);
+  border-radius: var(--radius);
+}
+.pattern svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  stroke: var(--primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  pointer-events: none;
+  opacity: 0.55;
+}
+.pattern button {
+  position: relative;
+  border-radius: 50%;
+}
+.pattern i {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition:
+    transform var(--fast),
+    box-shadow var(--fast);
+}
+.pattern button[aria-pressed='true'] i {
+  background: var(--primary);
+  transform: scale(1.15);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) 15%, transparent);
+}

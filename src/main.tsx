@@ -4,7 +4,19 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider, useNavigate, useLocation, Navigate } from 'react-router-dom'
 import { QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { motion, MotionConfig } from 'framer-motion'
-import { Plus, Search, Sun, Moon, Monitor, Menu, PanelLeft, Bell, ChevronRight, X } from 'lucide-react'
+import {
+  Plus,
+  Search,
+  Sun,
+  Moon,
+  Monitor,
+  Menu,
+  PanelLeft,
+  Bell,
+  ChevronRight,
+  X,
+  LockKeyhole,
+} from 'lucide-react'
 import {
   api,
   cache,
@@ -22,6 +34,8 @@ import {
   pathFor,
   bust,
   type User,
+  type Locked,
+  lockNow,
   type Summary,
   type Category,
   type Prefs,
@@ -29,6 +43,8 @@ import {
   feedbackSchema,
 } from './core'
 import { Auth, Settings, Logout } from './features/account'
+import { WorkspaceBrand } from './components/brand'
+import { LockScreen } from './features/lock'
 import { Customize, useAppearance } from './features/customize'
 import { Collection, Dashboard, Gallery, Alerts } from './features/collection'
 import { Categories, CategoryForm } from './features/categories'
@@ -147,15 +163,7 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
   const nav = sorted(Object.keys(routes), p.nav).filter(
     (k) => !p.hidden.includes(k) || ['settings', 'items', 'customize'].includes(k),
   )
-  const logo =
-    p.logo || p.name ? (
-      <span className="custom-logo">
-        {p.logo && <img src={pathFor(p.logo)} alt="" />}
-        {p.name}
-      </span>
-    ) : (
-      <img className="logo" src={'/branding/logo-on-' + mode + '.svg'} alt="Aurel" />
-    )
+  const logo = <WorkspaceBrand name={p.name} logo={p.logo} />
   const changeTheme = async () => {
     if (!selection || saving) return
     wait(true)
@@ -294,6 +302,9 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
                 {!value && <kbd>Ctrl K</kbd>}
               </div>
               <div className="tools">
+                <button className="icon" title="Lock now" aria-label="Lock now" onClick={lockNow}>
+                  <LockKeyhole />
+                </button>
                 {p.reminders && (
                   <button
                     className="icon bell"
@@ -382,8 +393,20 @@ function Entry() {
 }
 function App() {
   const online = useNetwork()
-  const me = useQuery({ queryKey: ['me'], queryFn: () => api<User | null>('auth/me') })
-  const session = me.data
+  const me = useQuery({ queryKey: ['me'], queryFn: () => api<User | Locked | null>('auth/me') })
+  const session = me.data && !('locked' in me.data) ? me.data : null
+  const locked = me.data && 'locked' in me.data ? me.data : null
+  useEffect(() => {
+    const hide = () => {
+      if (document.hidden) lockNow()
+    }
+    document.addEventListener('visibilitychange', hide)
+    window.addEventListener('pagehide', lockNow)
+    return () => {
+      document.removeEventListener('visibilitychange', hide)
+      window.removeEventListener('pagehide', lockNow)
+    }
+  }, [])
   // Existing accounts may still have the older preference shape until the first save.
   const user =
     session && !session.preferences.feedback
@@ -400,12 +423,14 @@ function App() {
         <StatusScreen screen="loading" />
       ) : me.isError && !user ? (
         <StatusScreen screen={online ? 'server' : 'offline'} action={() => void me.refetch()} />
+      ) : locked ? (
+        <LockScreen key={locked.method || 'setup'} method={locked.method} mode={initialMode} />
       ) : user ? (
         <Workspace key={user.id} user={user} online={online} />
       ) : (
         <Entry />
       )}
-      <FeedbackHost p={p} />
+      {!locked && <FeedbackHost p={p} />}
       {(!me.isError || user) && <Connection p={p} online={online} />}
     </>
   )

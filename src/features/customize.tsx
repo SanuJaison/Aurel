@@ -2,6 +2,7 @@ import { useState, useLayoutEffect, useEffect } from 'react'
 import { useBlocker } from 'react-router-dom'
 import { ThemePicker, colorsFor, useMode, labels } from './themes'
 import { FeedbackSettings } from './feedback-settings'
+import { WorkspaceBrand } from '../components/brand'
 import { confirmAction } from '../signals'
 import { Modal } from '../components/ui'
 import { RotateCcw, Eye, EyeOff, Plus } from 'lucide-react'
@@ -16,6 +17,7 @@ import {
   notify,
   message,
   pathFor,
+  privateFile,
   useAssets,
   type Prefs,
 } from '../core'
@@ -26,13 +28,34 @@ const sections = ['Appearance', 'Typography', 'Layout', 'Navigation', 'Feedback'
 export function useAppearance(p: Prefs) {
   const mode = useMode(p.mode)
   useLayoutEffect(() => {
+    document.title = p.name.trim() || 'Aurel'
+    return () => {
+      document.title = 'Aurel'
+    }
+  }, [p.name])
+  useLayoutEffect(() => {
+    const icon = document.querySelector<HTMLLinkElement>('link[rel=icon]')!
+    let active = true
+    let url = ''
+    if (p.logo)
+      void privateFile(p.logo)
+        .then((blob) => {
+          if (!active) return
+          url = URL.createObjectURL(blob)
+          icon.href = url
+        })
+        .catch(() => {})
+    return () => {
+      active = false
+      icon.href = '/favicon/favicon.svg'
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [p.logo])
+  useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.theme = mode
     root.dataset.motion = p.motion
     root.dataset.smooth = String(p.smooth)
-    document.title = p.name || 'Aurel'
-    const icon = document.querySelector<HTMLLinkElement>('link[rel=icon]')!
-    icon.href = p.logo ? pathFor(p.logo) : '/favicon/favicon.svg'
     const custom = p[mode]
     const values: Record<string, string> = {
       radius: p.radius + 'px',
@@ -64,8 +87,6 @@ export function useAppearance(p: Prefs) {
       delete root.dataset.motion
       delete root.dataset.smooth
       root.dataset.theme = 'dark'
-      document.title = 'Aurel'
-      icon.href = '/favicon/favicon.svg'
       for (const k of Object.keys(values)) root.style.removeProperty('--' + k)
       for (const face of faces) document.fonts.delete(face)
     }
@@ -370,14 +391,31 @@ export function Customize() {
             </div>
             <div className="panel">
               <h3>Brand</h3>
+              <div className="brand-preview">
+                <WorkspaceBrand name={p.name} logo={p.logo} />
+              </div>
               <label>
                 Workspace name
-                <input
-                  maxLength={40}
-                  placeholder="Aurel"
-                  value={p.name}
-                  onChange={(e) => edit({ name: e.target.value })}
-                />
+                <span className="tools">
+                  <input
+                    maxLength={40}
+                    placeholder="Aurel"
+                    aria-label="Workspace name"
+                    value={p.name}
+                    onChange={(e) => edit({ name: e.target.value })}
+                  />
+                  {p.name && (
+                    <button
+                      type="button"
+                      className="icon"
+                      aria-label="Reset workspace name"
+                      title="Reset workspace name"
+                      onClick={() => edit({ name: '' })}
+                    >
+                      <RotateCcw />
+                    </button>
+                  )}
+                </span>
               </label>
               <Picture id={p.logo} set={(logo) => edit({ logo })} label="Custom logo" />
             </div>
