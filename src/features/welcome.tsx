@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { z } from 'zod'
 import { MotionConfig } from 'framer-motion'
 import { ArrowLeft, ArrowRight, SlidersHorizontal } from 'lucide-react'
@@ -23,6 +23,7 @@ const appearance = preferencesSchema
   .pick({ mode: true, glassBlur: true, glassOpacity: true, radius: true, buttonRadius: true })
   .extend({
     scene: z.number().int().min(0).max(scenes.length - 1).default(0),
+    seconds: z.number().int().min(4).max(60).default(8),
     backdropOpacity: preferencesSchema.shape.backdropOpacity.default(100),
   })
 const defaults = appearance.parse({})
@@ -40,7 +41,11 @@ export function Welcome({ locked }: { locked: Locked | null }) {
   const [draft, setDraft] = useState<Appearance | null>(null)
   const [storageError, setStorageError] = useState(false)
   const p = draft ?? saved
-  const settings = useMemo(() => ({ ...emptyPrefs(), ...p }), [p])
+  const { mode: colorMode, glassBlur, glassOpacity, radius, buttonRadius, backdropOpacity } = p
+  const settings = useMemo(
+    () => ({ ...emptyPrefs(), mode: colorMode, glassBlur, glassOpacity, radius, buttonRadius, backdropOpacity }),
+    [colorMode, glassBlur, glassOpacity, radius, buttonRadius, backdropOpacity],
+  )
   const mode = useAppearance(settings)
   const [image, caption] = scenes[p.scene]
   const edit = (changes: Partial<Appearance>) => setDraft({ ...p, ...changes })
@@ -57,13 +62,41 @@ export function Welcome({ locked }: { locked: Locked | null }) {
   const move = (by: number) =>
     apply({ ...saved, scene: (p.scene + by + scenes.length) % scenes.length })
 
+  // Only a deliberate choice changes the starting photo for the next visit.
+  // Manual navigation, returning to the tab and closing preferences restart the interval.
+  useEffect(() => {
+    if (draft) return
+    let timer: number
+    function schedule() {
+      window.clearTimeout(timer)
+      if (!document.hidden) {
+        timer = window.setTimeout(() => {
+          setSaved((last) => ({ ...last, scene: (last.scene + 1) % scenes.length }))
+        }, saved.seconds * 1000)
+      }
+    }
+    schedule()
+    document.addEventListener('visibilitychange', schedule)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', schedule)
+    }
+  }, [draft, saved])
+
   return (
     <MotionConfig reducedMotion="user">
       <main className="access">
         <div className="scene" aria-hidden="true">
-          {image !== 'glass' && (
-            <img key={image} src={import.meta.env.BASE_URL + 'covers/' + image + '.webp'} alt="" />
-          )}
+          {scenes.map(([name]) => name === 'glass' ? (
+            <div className="silver" key={name} data-active={image === name} />
+          ) : (
+            <img
+              key={name}
+              data-active={image === name}
+              src={import.meta.env.BASE_URL + 'covers/' + name + '.webp'}
+              alt=""
+            />
+          ))}
         </div>
         <section className="welcome-card">
           <header className="line">
@@ -86,7 +119,7 @@ export function Welcome({ locked }: { locked: Locked | null }) {
           <button className="icon" aria-label="Previous background" onClick={() => move(-1)}>
             <ArrowLeft />
           </button>
-          <div aria-live="polite" aria-atomic="true">
+          <div>
             <small>0{p.scene + 1} / 0{scenes.length}</small>
             <span key={image}>{caption}</span>
           </div>
@@ -105,6 +138,14 @@ export function Welcome({ locked }: { locked: Locked | null }) {
                 value={p.backdropOpacity}
                 unit="%"
                 change={(backdropOpacity) => edit({ backdropOpacity })}
+              />
+              <Range
+                label="Change background every"
+                min={4}
+                max={60}
+                value={p.seconds}
+                unit="s"
+                change={(seconds) => edit({ seconds })}
               />
               <div className="pair">
                 <Range label="Corners" max={38} value={p.radius} change={(radius) => edit({ radius })} />

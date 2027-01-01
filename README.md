@@ -12,7 +12,7 @@ The app can launch offline and display its connection screen. User data, unlock 
 
 ## Appearance
 
-On the sign-in, registration and app-lock screens, use the arrows to switch backgrounds. Open the sliders beside the Aurel logo to preview display mode, blur, panel opacity, background intensity and corner shape. **Apply** saves these display choices for anyone using this browser. **Cancel** returns to the previous settings. The welcome screen uses bundled photos and artwork only.
+On the sign-in, registration and app-lock screens, the background changes every eight seconds. The arrows switch scenes immediately and restart the timer. Open the sliders beside the Aurel logo to adjust the interval from 4 to 60 seconds and preview display mode, blur, panel opacity, background intensity and corner shape. **Apply** saves these display choices for anyone using this browser. **Cancel** returns to the previous settings. The welcome screen uses bundled photos and artwork only.
 
 Once unlocked, use **Customize → Appearance** for the account's own settings. Choose **Clear**, **Frosted** or **Solid**, or adjust the sliders. **Live preview** temporarily applies the design while editing. **Save changes** saves it to the account. Background intensity applies to Aurel's artwork. A custom wallpaper uses its own image opacity setting.
 
