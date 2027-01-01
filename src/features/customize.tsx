@@ -1,6 +1,6 @@
 import { useState, useLayoutEffect, useEffect } from 'react'
 import { useBlocker } from 'react-router-dom'
-import { ThemePicker, colorsFor, useMode, labels } from './themes'
+import { ThemePicker, colorsFor, useMode, labels, Range } from './themes'
 import { FeedbackSettings } from './feedback-settings'
 import { WorkspaceBrand } from '../components/brand'
 import { confirmAction } from '../signals'
@@ -61,11 +61,14 @@ export function useAppearance(p: Prefs) {
       radius: p.radius + 'px',
       'radius-sm': Math.round(p.radius * 0.625) + 'px',
       'radius-lg': p.radius * 1.4 + 'px',
-      'button-radius': p.buttonRadius + 'px',
+      'control-radius': p.buttonRadius + 'px',
       'spacing-cards': p.gap + 'px',
       scale: String(p.scale / 100),
       wall: p.wallpaper ? 'url("' + pathFor(p.wallpaper) + '")' : 'none',
       'wall-opacity': String(p.opacity / 100),
+      'art-opacity': String(p.backdropOpacity / 100),
+      'pane-opacity': p.glassOpacity + '%',
+      'pane-blur': p.glassBlur + 'px',
       columns: String(p.columns || 3),
     }
     for (const k of Object.keys(labels)) if (custom[k]) values[k] = custom[k]
@@ -92,38 +95,6 @@ export function useAppearance(p: Prefs) {
     }
   }, [mode, p])
   return mode
-}
-function Range({
-  label,
-  value,
-  change,
-  min = 0,
-  max = 100,
-  step = 1,
-}: {
-  label: string
-  value: number
-  change: (n: number) => void
-  min?: number
-  max?: number
-  step?: number
-}) {
-  return (
-    <label>
-      <span className="line">
-        {label}
-        <small>{value}</small>
-      </span>
-      <input
-        type="range"
-        value={value}
-        min={min}
-        max={max}
-        step={step}
-        onChange={(e) => change(+e.target.value)}
-      />
-    </label>
-  )
 }
 export function Toggle({ label, on, change }: { label: string; on: boolean; change: () => void }) {
   return (
@@ -422,7 +393,15 @@ export function Customize() {
             <div className="panel">
               <h3>Background</h3>
               <Picture id={p.wallpaper} set={(wallpaper) => edit({ wallpaper })} label="Choose wallpaper" />
-              <Range label="Image opacity" value={p.opacity} change={(opacity) => edit({ opacity })} />
+              {p.wallpaper ? (
+                <Range label="Image opacity" value={p.opacity} change={(opacity) => edit({ opacity })} />
+              ) : (
+                <Range
+                  label="Background intensity"
+                  value={p.backdropOpacity}
+                  change={(backdropOpacity) => edit({ backdropOpacity })}
+                />
+              )}
             </div>
           </>
         )}

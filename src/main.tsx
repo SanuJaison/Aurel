@@ -49,12 +49,11 @@ import {
   type Category,
   type Prefs,
   emptyPrefs,
-  feedbackSchema,
 } from './core'
-import { Auth, Settings, Logout } from './features/account'
+import { Settings, Logout } from './features/account'
 import { Inbox, Notifications } from './features/inbox'
 import { WorkspaceBrand } from './components/brand'
-import { LockScreen } from './features/lock'
+import { Welcome } from './features/welcome'
 import { Customize, useAppearance } from './features/customize'
 import { Collection, Dashboard, Gallery, Alerts } from './features/collection'
 import { Categories, CategoryForm } from './features/categories'
@@ -66,6 +65,8 @@ import { ModePicker, useMode } from './features/themes'
 import './styles/app.css'
 import './styles/feedback.css'
 import './styles/covers.css'
+import './styles/glass.css'
+import './features/welcome.css'
 
 function Sheets() {
   const modal = useUI((s) => s.modal)
@@ -404,17 +405,13 @@ function Workspace({ user, online }: { user: User; online: boolean }) {
   )
 }
 const defaults = emptyPrefs()
-function Entry() {
-  const mode = useMode('system')
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = mode
-  }, [mode])
+function Entry({ locked }: { locked: Locked | null }) {
   const { pathname } = useLocation(),
     navigate = useNavigate()
   const route = pathname.slice(1).replace(/\/$/, '')
-  if (route && !Object.hasOwn(routes, route) && !/^category\/[a-f0-9]{24}$/.test(route))
+  if (!locked && route && !Object.hasOwn(routes, route) && !/^category\/[a-f0-9]{24}$/.test(route))
     return <StatusScreen screen="missing" action={() => navigate('/', { replace: true })} />
-  return <Auth modeColor={mode} />
+  return <Welcome locked={locked} />
 }
 function App() {
   const online = useNetwork()
@@ -448,26 +445,24 @@ function App() {
   }, [])
   // Existing accounts may still have the older preference shape until the first save.
   const user =
-    session && !session.preferences.feedback
-      ? { ...session, preferences: { ...session.preferences, feedback: feedbackSchema.parse({}) } }
+    session && (session.preferences.glassBlur == null || !session.preferences.feedback)
+      ? { ...session, preferences: { ...defaults, ...session.preferences } }
       : session
   const p = user?.preferences || defaults
   const initialMode = useMode('system')
   useLayoutEffect(() => {
-    if (!user) document.documentElement.dataset.theme = initialMode
-  }, [user, initialMode])
+    if (!user && (me.isPending || me.isError)) document.documentElement.dataset.theme = initialMode
+  }, [user, me.isPending, me.isError, initialMode])
   return (
     <>
       {me.isPending ? (
         <StatusScreen screen="loading" />
       ) : me.isError && !user ? (
         <StatusScreen screen={online ? 'server' : 'offline'} action={() => void me.refetch()} />
-      ) : locked ? (
-        <LockScreen key={locked.method || 'setup'} method={locked.method} mode={initialMode} />
       ) : user ? (
         <Workspace key={user.id} user={user} online={online} />
       ) : (
-        <Entry />
+        <Entry locked={locked} />
       )}
       {!locked && <FeedbackHost p={p} />}
       {(!me.isError || user) && <Connection p={p} online={online} />}

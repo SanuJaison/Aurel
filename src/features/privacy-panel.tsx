@@ -1,9 +1,26 @@
 import { useState } from 'react'
-import { MapPin } from 'lucide-react'
+import { MapPin, ShieldCheck } from 'lucide-react'
 import { confirmAction, message, notify, send, updateUser, useSpace, type User } from '../core'
 
-export const visibilityNotice =
-  'Authorized Aurel administrators can review your profile, list entries, notes, uploaded files and device information. When you unlock, Aurel shows your online status, an estimated network location and device details. You can disable the estimates and extra details below. Sharing coordinates is optional.'
+const access = 'Aurel admins can view your profile, lists, notes and files.'
+
+export function PrivacyNotice() {
+  return (
+    <div className="privacy-note">
+      <ShieldCheck aria-hidden="true" />
+      <div>
+        <p>{access} Unlocking shares your online status, device and estimated location by default.</p>
+        <details>
+          <summary>Sharing options</summary>
+          <p>
+            In Settings → Privacy &amp; access, you can turn off network estimates and extra device
+            details. Sharing coordinates is optional.
+          </p>
+        </details>
+      </div>
+    </div>
+  )
+}
 
 export function PrivacyPanel() {
   const { user } = useSpace()
@@ -80,13 +97,12 @@ export function PrivacyPanel() {
     }
   }
   return (
-    <div className="panel">
+    <div className="panel privacy-panel">
       <h3>Privacy & access</h3>
-      <p className="desc">{visibilityNotice}</p>
-      <label>
-        Account ID
-        <input readOnly value={user.id} onClick={(e) => e.currentTarget.select()} />
-      </label>
+      <p className="desc">
+        {access} When you unlock, they also see your online status, browser, operating system and
+        anything you share below.
+      </p>
       <button
         type="button"
         className="toggle"
@@ -101,8 +117,7 @@ export function PrivacyPanel() {
         </span>
       </button>
       <p className="desc">
-        City, region and country inferred by the hosting network. VPNs can affect accuracy. This is
-        separate from sharing a location below.
+        Your network estimates your city, region and country. VPNs can affect accuracy.
       </p>
       <button
         type="button"
@@ -118,9 +133,9 @@ export function PrivacyPanel() {
         </span>
       </button>
       <p className="desc">
-        Platform, model if available, language, time zone, screen, system theme, app mode and touch
-        support. A basic browser and OS summary remains visible.
+        Platform, model if available, language, time zone, screen, theme, app mode and touch support.
       </p>
+      <p className="desc">Sharing rounded coordinates is optional and separate from network estimates.</p>
       {point && (
         <p>
           Shared {new Date(point.sharedAt).toLocaleDateString()} · {point.latitude}°, {point.longitude}°

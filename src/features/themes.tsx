@@ -1,4 +1,4 @@
-import { Check, Monitor, Moon, Sun, Trash2, Palette, Star } from 'lucide-react'
+import { Check, Monitor, Moon, Sun, Trash2, Palette, Star, Circle, CircleDot, CircleDashed } from 'lucide-react'
 import { useSyncExternalStore, type CSSProperties } from 'react'
 import { confirmAction } from '../signals'
 import { WorkspaceBrand } from '../components/brand'
@@ -59,10 +59,10 @@ const neutral = {
     '#191919',
     '#272727',
     '#f7f7f7',
-    '#a3a3a3',
+    '#c3c4cb',
     '#fafafa',
     '#090909',
-    '#b4b4b4',
+    '#d9dae0',
     '#d9d9d9',
     '#242424',
   ],
@@ -72,10 +72,10 @@ const neutral = {
     '#f1f1f1',
     '#e2e2e2',
     '#131313',
-    '#606060',
+    '#51525b',
     '#111111',
     '#ffffff',
-    '#404040',
+    '#34343c',
     '#313131',
     '#e7e7e7',
   ],
@@ -146,6 +146,92 @@ export function selectedTheme(p: Prefs) {
     }),
   )
 }
+export function Range({
+  label,
+  value,
+  change,
+  min = 0,
+  max = 100,
+  step = 1,
+  unit = '',
+}: {
+  label: string
+  value: number
+  change: (n: number) => void
+  min?: number
+  max?: number
+  step?: number
+  unit?: string
+}) {
+  return (
+    <label>
+      <span className="line">
+        {label}
+        <small>{value}{unit}</small>
+      </span>
+      <input
+        type="range"
+        value={value}
+        min={min}
+        max={max}
+        step={step}
+        onChange={(e) => change(+e.target.value)}
+      />
+    </label>
+  )
+}
+const finishes = [
+  ['Clear', CircleDashed, 12, 12],
+  ['Frosted', CircleDot, 30, 34],
+  ['Solid', Circle, 0, 100],
+] as const
+
+type Surface = Pick<Prefs, 'glassBlur' | 'glassOpacity'>
+function surfaceStyle(p: Prefs) {
+  return {
+    '--pane-opacity': p.glassOpacity + '%',
+    '--pane-blur': p.glassBlur + 'px',
+    '--art-opacity': p.backdropOpacity / 100,
+  } as CSSProperties
+}
+
+export function SurfacePicker({ p, edit }: { p: Surface; edit: (v: Partial<Surface>) => void }) {
+  return (
+    <div className="surface-picker stack">
+      <div className="theme-heading">
+        <h3>Surface finish</h3>
+        <div className="mode-choice" role="group" aria-label="Surface finish">
+          {finishes.map(([name, Icon, glassBlur, glassOpacity]) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={p.glassBlur === glassBlur && p.glassOpacity === glassOpacity}
+              onClick={() => edit({ glassBlur, glassOpacity })}
+            >
+              <Icon /> {name}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="pair">
+        <Range
+          label="Blur"
+          unit="px"
+          max={48}
+          value={p.glassBlur}
+          change={(glassBlur) => edit({ glassBlur })}
+        />
+        <Range
+          label="Panel opacity"
+          unit="%"
+          value={p.glassOpacity}
+          change={(glassOpacity) => edit({ glassOpacity })}
+        />
+      </div>
+    </div>
+  )
+}
+
 export function ThemePicker({ p, edit }: { p: Prefs; edit: (v: Partial<Prefs>) => void }) {
   const mode = useMode(p.mode),
     active = selectedTheme(p)
@@ -161,7 +247,12 @@ export function ThemePicker({ p, edit }: { p: Prefs; edit: (v: Partial<Prefs>) =
         </span>
       </div>
       <ModePicker value={p.mode} change={(mode) => edit({ mode })} />
-      <div className="theme-sample" style={{ ...style, borderRadius: p.radius }}>
+      <SurfacePicker p={p} edit={edit} />
+      <div
+        className="theme-sample"
+        data-mode={mode}
+        style={{ ...style, ...surfaceStyle(p), borderRadius: p.radius * 1.4 }}
+      >
         <div>
           <span className="theme-label">
             <Palette />
@@ -170,7 +261,7 @@ export function ThemePicker({ p, edit }: { p: Prefs; edit: (v: Partial<Prefs>) =
           <WorkspaceBrand name={p.name} logo={p.logo} />
           <span>{p.labels.items || 'My bucket list'}</span>
         </div>
-        <span className="preview-action" style={{ borderRadius: p.buttonRadius }}>
+        <span className="preview-action" style={{ borderRadius: 2 * p.buttonRadius }}>
           <Star />
           {p.labels.starred || 'Starred'}
         </span>

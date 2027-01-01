@@ -10,6 +10,12 @@ Build with `npm run build` and serve `dist` over HTTPS. The build generates the 
 
 The app can launch offline and display its connection screen. User data, unlock credentials and uploaded files are excluded from the offline cache. An unlocked visit reports presence every 30 seconds. **Settings → Privacy & access** lets users remove a one-time coordinate snapshot and disable the network estimate and extra device details separately. The Vercel function at `/api/network` returns city, region and country when available. For a browser on the same machine, Vite requests that estimate from Aurel’s Vercel endpoint without cookies or client headers. Set `API_NETWORK_ORIGIN` in `.env.local` to use your own HTTPS deployment, or leave its value empty to disable the development lookup. Remote clients of the dev server never inherit its location.
 
+## Appearance
+
+On the sign-in, registration and app-lock screens, use the arrows to switch backgrounds. Open the sliders beside the Aurel logo to preview display mode, blur, panel opacity, background intensity and corner shape. **Apply** saves these display choices for anyone using this browser. **Cancel** returns to the previous settings. The welcome screen uses bundled photos and artwork only.
+
+Once unlocked, use **Customize → Appearance** for the account's own settings. Choose **Clear**, **Frosted** or **Solid**, or adjust the sliders. **Live preview** temporarily applies the design while editing. **Save changes** saves it to the account. Background intensity applies to Aurel's artwork. A custom wallpaper uses its own image opacity setting.
+
 ## Inbox
 
 Use the bell or **Settings → Help and feedback** to send suggestions and problem reports. The private inbox shows administrator replies and notifications. A reply field appears only when the conversation accepts replies. Messages are available in the app and included in account exports.

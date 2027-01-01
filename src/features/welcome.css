@@ -1,0 +1,263 @@
+/* Sign-in, registration, recovery and app lock share a local scene. */
+.access {
+  display: grid;
+  --margin: clamp(18px, 6vw, 110px);
+  position: relative;
+  margin: auto;
+  padding: clamp(18px, 4.5vh, 60px) var(--margin);
+  grid-template-columns: minmax(0, 474px) minmax(0, 1fr);
+  gap: 24px;
+  min-height: 100dvh;
+  max-width: 1630px;
+  align-items: center;
+  --muted: #dedee4;
+  --secondary: #f0f0f4;
+  --inset: #080a152f;
+  --edge: #ffffff38;
+  --gleam: #ffffff70;
+  --scene-tint: #03050b;
+}
+[data-theme='light'] .access {
+  --muted: #35373e;
+  --secondary: #22252d;
+  --inset: #ffffff63;
+  --edge: #ffffff98;
+  --gleam: #ffffffde;
+  --scene-tint: #f0f4fc;
+}
+body:has(.scene img)::before {
+  display: none;
+}
+.scene, .scene::after, .scene img {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.scene img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: var(--art-opacity);
+  animation: reveal-scene 0.55s var(--ease);
+}
+.scene::after {
+  content: '';
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--scene-tint) 53%, transparent), transparent 82%),
+    linear-gradient(0deg, #08081585, transparent 55%, #1718221c);
+}
+@keyframes reveal-scene {
+  from { opacity: 0; transform: scale(1.03); }
+}
+.access section .logo {
+  width: 116px;
+}
+.access .welcome-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+  padding: clamp(22px, 3.3vw, 42px);
+  gap: 30px;
+  border-radius: calc(var(--radius) * 2.1);
+  box-shadow: inset 0 1px var(--inner), 0 24px 80px #0003;
+}
+.welcome-card header, .welcome-card .account, .welcome-card form {
+  min-width: 0;
+}
+.welcome-card header .icon, .scene-controls .icon {
+  width: 40px;
+  color: inherit;
+  border: 1px solid var(--edge);
+}
+.welcome-card .account {
+  gap: 8px;
+}
+.welcome-card h1 {
+  font-size: clamp(30px, 3.1vw, 39px);
+}
+.account .desc {
+  color: var(--secondary);
+  font-size: 15px;
+}
+.account form {
+  margin-block: 16px;
+  gap: 15px;
+}
+.account form .textlink {
+  margin-top: -5px;
+  font-weight: 550;
+}
+.account form label {
+  font-size: 14px;
+}
+.account label > .line {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.password-hint {
+  display: inline-flex;
+  align-items: center;
+  font-size: 12px;
+  gap: 4px;
+  color: var(--secondary);
+}
+.password-hint svg {
+  width: 15px;
+  height: 15px;
+}
+.account input {
+  min-height: 48px;
+  padding-inline: 16px;
+}
+.account .password input {
+  padding-right: 48px;
+}
+.account .password button {
+  color: var(--secondary);
+}
+.account button:hover:not(.primary, .filter), .privacy-note summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.account > .desc:last-child {
+  text-align: center;
+  font-size: 14px;
+}
+.privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--secondary);
+  font-size: 13px;
+  text-align: start;
+  line-height: 1.48;
+}
+.privacy-note svg {
+  margin-top: 2px;
+  width: 17px;
+  height: 17px;
+}
+.privacy-note summary {
+  margin: 4px 0 0;
+  cursor: pointer;
+  width: fit-content;
+  color: var(--text);
+  font-weight: 600;
+}
+.privacy-note details p {
+  margin-top: 6px;
+}
+.lock-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+  text-align: center;
+}
+.lock-seal {
+  background: var(--inset);
+  border-color: var(--edge);
+}
+.scene-controls {
+  align-self: end;
+  justify-self: end;
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  border-radius: calc(var(--button-radius) * 1.6);
+  padding: 10px;
+  max-width: 100%;
+  text-align: center;
+}
+.scene-controls > div {
+  display: grid;
+  gap: 3px;
+  min-width: 204px;
+  font-size: 15px;
+  font-weight: 580;
+}
+[data-theme='light'] .scene-controls {
+  background-color: color-mix(in srgb, white max(55%, var(--pane-opacity)), transparent);
+}
+.scene-controls small {
+  letter-spacing: 0.1em;
+  font-size: 11px;
+}
+.scene-controls span {
+  animation: appear 0.28s;
+}
+.scene-controls .icon {
+  background: var(--inset);
+}
+.scene-controls .icon:hover {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.access .surface-picker .mode-choice {
+  width: 100%;
+}
+.access .decision {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.access .decision button {
+  padding-inline: 12px;
+}
+.access .decision button:first-child {
+  margin-right: auto;
+}
+@media (max-width: 1000px) {
+  .access {
+    grid-template-columns: minmax(0, 474px);
+    align-content: center;
+    justify-content: center;
+    gap: 18px;
+  }
+  .scene-controls {
+    justify-self: center;
+    gap: 8px;
+    width: min(100%, 343px);
+    justify-content: space-between;
+    padding: 7px;
+  }
+  .scene-controls > div {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .scene::after {
+    background: color-mix(in srgb, var(--scene-tint) 38%, transparent);
+  }
+}
+@media (max-width: 640px), (max-height: 760px) {
+  .access {
+    padding-block: 16px;
+    gap: 14px;
+  }
+  .access .welcome-card {
+    padding: 22px;
+    border-radius: calc(var(--radius) * 1.7);
+    gap: 18px;
+  }
+  .access section .logo {
+    width: 100px;
+  }
+  .account form {
+    margin-block: 10px;
+    gap: 13px;
+  }
+  .account input {
+    font-size: 16px;
+  }
+  .lock-seal {
+    display: none;
+  }
+}
+@media (max-width: 375px) {
+  .access {
+    padding-inline: 12px;
+  }
+  .access .welcome-card {
+    padding: 17px;
+  }
+}

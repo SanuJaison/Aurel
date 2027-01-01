@@ -1,0 +1,455 @@
+/* All surfaces derive from the active palette. The background is painted once,
+   outside the scrolling workspace, so frosted panels can sample it. */
+:root {
+  --pane-blur: 30px;
+  --pane-opacity: 34%;
+  --art-opacity: 0.82;
+  --art: url('./glass.svg');
+  --frost: blur(var(--pane-blur)) saturate(120%);
+  --edge: color-mix(in srgb, var(--border) 30%, #ffffff26);
+  --gleam: #ffffff40;
+  --inner: #ffffff12;
+  --shade: #0003;
+  --sheen: linear-gradient(135deg, #ffffff14, transparent 44%, #ffffff06);
+  --pane: var(--sheen), color-mix(in srgb, var(--surface) var(--pane-opacity), transparent);
+  --raised: var(--sheen), color-mix(in srgb, var(--surface) max(74%, var(--pane-opacity)), transparent);
+  --inset: color-mix(in srgb, var(--background) 32%, transparent);
+  --hover: color-mix(in srgb, var(--text) 9%, transparent);
+  --selected: linear-gradient(120deg, #ffffff28, #ffffff09),
+    color-mix(in srgb, var(--active) 72%, transparent);
+  --depth: inset 0 1px 0 var(--inner), inset 0 -1px 0 #ffffff06, 0 12px 32px var(--shade);
+  --muted: #c3c4cb;
+  --secondary: #d9dae0;
+}
+:root[data-theme='light'] {
+  --edge: color-mix(in srgb, var(--border) 34%, #15172a20);
+  --gleam: #ffffffea;
+  --inner: #ffffff8c;
+  --shade: #12182a10;
+  --sheen: linear-gradient(135deg, #ffffff63, #ffffff12 51%, #ffffff47);
+  --selected: linear-gradient(120deg, #ffffff8c, #ffffff18),
+    color-mix(in srgb, var(--active) 84%, transparent);
+  --muted: #51525b;
+  --secondary: #34343c;
+}
+body {
+  min-height: 100dvh;
+  isolation: isolate;
+}
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--art) center / cover no-repeat;
+  opacity: var(--art-opacity);
+}
+:root[data-theme='light'] body::before {
+  filter: invert(1) grayscale(1);
+}
+:root body:has(.wallpaper)::before {
+  background-image: var(--wall);
+  opacity: var(--wall-opacity);
+  filter: none;
+}
+
+/* Keep nested controls lightweight. One filter per panel is enough. */
+aside, .top, .panel, .welcome-card, .scene-controls, .empty,
+.list article, .cards-Compact article, .cards-Framed article, .catgrid .sortable,
+.tabs, .segment, .filter, .savebar, .sheet, .popup, .toast[data-style='Glass'], .connection-badge {
+  background: var(--pane);
+  border: 1px solid var(--edge);
+  border-top-color: var(--gleam);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--depth);
+  backdrop-filter: var(--frost);
+}
+.sheet, .popup, .savebar, .toast[data-style='Glass'], .connection-badge {
+  background: var(--raised);
+  backdrop-filter: blur(max(22px, var(--pane-blur))) saturate(122%);
+}
+.panel .panel, :is(.sheet, .panel, .top, .savebar, .popup, .welcome-card) .filter {
+  background: var(--inset);
+  box-shadow: inset 0 1px var(--inner);
+  backdrop-filter: none;
+}
+.filter, .segment, .primary, .select, .connection-badge, .tabs,
+.tabs button, .segment button, .mode-choice {
+  border-radius: var(--button-radius);
+}
+.icon, .catgrid .sortable :is(.edit, .grip), .category-photo > span {
+  border-radius: min(50%, var(--button-radius));
+}
+.primary {
+  box-shadow: inset 0 1px 1px #ffffff61, 0 4px 14px var(--shade);
+}
+.primary:enabled:hover {
+  box-shadow: 0 4px 22px color-mix(in srgb, var(--primary) 19%, transparent);
+}
+.primary:enabled:hover svg:not(:only-child) {
+  transform: scale(1.08);
+}
+.filter:enabled:hover, .icon:enabled:hover, nav button:hover, .about:hover,
+.minilist button:hover, .mini-cats button:hover, .stats button:hover,
+.tabs button:hover, .segment button:hover, .mode-choice button:hover {
+  color: var(--text);
+  background: var(--hover);
+}
+nav .selected, nav .selected:hover, .mode-choice [aria-pressed='true'],
+.segment .selected, .lock-options [aria-pressed='true'], .tabs .selected {
+  background: var(--selected);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px var(--gleam), 0 2px 6px #0001;
+}
+.track, .toggle span {
+  background: color-mix(in srgb, var(--text) 16%, transparent);
+}
+.progress .track, .dashboard .track {
+  height: 6px;
+}
+.track div {
+  box-shadow: inset 0 1px 2px #ffffff4a;
+}
+
+/* Floating rail and search bar */
+.layout {
+  --inset-gap: 14px;
+  --gap: clamp(32px, 3vw, 58px);
+}
+aside {
+  inset: var(--inset-gap) auto var(--inset-gap) var(--inset-gap);
+  border-radius: calc(var(--radius) * 1.75);
+}
+.brand {
+  min-height: 68px;
+}
+.bottom, .caption {
+  border-color: var(--edge);
+}
+.top {
+  height: auto;
+  padding: 9px 14px;
+  margin: var(--inset-gap) var(--gap) 0;
+  border-radius: calc(var(--button-radius) * 1.5);
+}
+.top .icon, .welcome-card header button {
+  border: 1px solid var(--edge);
+  background: var(--inset);
+  color: var(--text);
+}
+.top .icon:hover, .welcome-card header button:hover {
+  background: var(--hover);
+}
+.search {
+  padding: 8px 11px;
+  background: none;
+  border-color: transparent;
+  border-radius: var(--button-radius);
+}
+.search kbd {
+  background: var(--inset);
+  border-color: var(--edge);
+  border-radius: var(--radius-sm);
+  padding-inline: 8px;
+}
+.search:focus-within {
+  background: var(--inset);
+  border-color: var(--edge);
+}
+.content {
+  padding-top: clamp(24px, 2.4vw, 40px);
+}
+.filters, .customize-toolbar {
+  border: none;
+  align-items: center;
+  margin-block: 22px;
+}
+.actions, .customize-toolbar .preview-toggle, .filters > p {
+  margin-bottom: 0;
+}
+.tabs, .tabs.sub {
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px;
+  gap: 3px;
+  min-height: 0;
+}
+.tabs button {
+  min-height: 36px;
+  padding: 5px 14px;
+  white-space: nowrap;
+}
+.tabs small {
+  background: var(--inset);
+  border-radius: var(--button-radius);
+}
+.tabs button:focus-visible {
+  outline-offset: -2px;
+}
+.tabs .selected {
+  isolation: isolate;
+}
+.tabs:not(.sub) button.selected {
+  background: none;
+  box-shadow: none;
+}
+.tabs i {
+  inset: 0;
+  z-index: -1;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--edge), inset 0 1px var(--gleam);
+}
+
+/* List and gallery */
+.entries article, .library-grid button {
+  border-radius: var(--radius-lg);
+}
+.cards-Framed .entry, .cards-Compact .entry {
+  background: none;
+}
+.cards-Photo .details, .library-grid button > span {
+  color: white;
+  border-radius: var(--radius);
+  border: 1px solid #ffffff2e;
+  background: linear-gradient(130deg, #ffffff12, transparent 50%),
+    color-mix(in srgb, #08090d var(--pane-opacity), transparent);
+  box-shadow: inset 0 1px #ffffff14;
+  backdrop-filter: blur(min(18px, var(--pane-blur))) saturate(130%);
+  text-shadow: 0 1px 4px #0005;
+  padding: 11px 14px;
+}
+.cards-Photo .details {
+  margin: auto 0 0;
+  width: 100%;
+  gap: 5px;
+}
+.cards-Photo .entry {
+  gap: 12px;
+  height: 100%;
+}
+.library-grid button > span {
+  background-color: color-mix(in srgb, #08090d max(54%, var(--pane-opacity)), transparent);
+  bottom: 9px;
+  width: calc(100% - 18px);
+  padding: 8px 12px;
+  font-size: 13px;
+}
+.list .tag, .list .star, .mini-cats button, .sortable, .chip, .brand-preview,
+.theme-grid button, .pattern, .lock-options, .mode-choice, .secret, .drop,
+.mail-targets, .mail-row, .mail-history > div, .system-screen.sample {
+  background: var(--inset);
+  border-color: var(--edge);
+  border-radius: var(--radius);
+}
+.entry .tag, .list .star, .chip {
+  border-radius: var(--button-radius);
+}
+.mini-cats small {
+  margin-left: auto;
+}
+.stats button {
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--inset);
+  border: 1px solid var(--edge);
+}
+.empty {
+  padding: clamp(36px, 6vw, 86px) 20px;
+  text-align: center;
+  gap: 12px;
+}
+.empty > svg {
+  height: 58px;
+  width: 58px;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  background: var(--hover);
+  border-radius: 50%;
+}
+
+/* Editing, menus and dialogs */
+dialog::backdrop, .backdrop {
+  background: #05071050;
+  backdrop-filter: blur(9px);
+}
+.modal-heading, .commit {
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  border-color: var(--edge);
+  margin-inline: -22px;
+  padding-inline: 22px;
+}
+.sheet {
+  box-shadow: inset 0 1px var(--inner);
+}
+.popup {
+  border-radius: var(--radius);
+}
+body :is(input:not([type='range'], [type='search']), textarea, .select),
+.lock-form .password input {
+  background: var(--inset);
+  border-color: var(--edge);
+  border-radius: var(--radius);
+}
+body .combo input {
+  background: none;
+  border: 0;
+}
+body .select {
+  border-radius: var(--button-radius);
+}
+body :is(input, textarea, .select):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+body .search input:focus-visible, body .combo input:focus-visible {
+  outline: none;
+}
+.lock-options button {
+  border-radius: var(--radius);
+}
+.mail-row, .mail-history > div, .mail-targets {
+  backdrop-filter: none;
+}
+.account-grid .panel > button:last-child, .account-extras .mail-actions {
+  margin-top: auto;
+}
+.account-extras > .panel {
+  flex: 1 0 auto;
+}
+.privacy-panel {
+  gap: 12px;
+}
+.privacy-panel .desc {
+  line-height: 1.45;
+}
+.theme-sample {
+  position: relative;
+  isolation: isolate;
+  background: var(--background);
+}
+.theme-sample::before, .theme-sample::after {
+  content: '';
+  inset: 0;
+  position: absolute;
+  z-index: -1;
+}
+.theme-sample::before {
+  background: var(--art) center 35% / cover;
+  opacity: var(--art-opacity);
+}
+.theme-sample[data-mode='light']::before {
+  filter: grayscale(1) invert(1);
+}
+.theme-sample::after {
+  background: color-mix(in srgb, var(--surface) var(--pane-opacity), transparent);
+  backdrop-filter: blur(var(--pane-blur));
+}
+.surface-picker .mode-choice {
+  min-width: min(100%, 350px);
+}
+.surface-picker .pair {
+  gap: 20px;
+}
+.surface-picker input {
+  box-sizing: border-box;
+  margin: 0;
+}
+.mode-choice {
+  border-radius: calc(var(--button-radius) + 5px);
+}
+
+@media (min-width: 1660px) {
+  .top {
+    max-width: calc(1660px - 2 * var(--gap));
+    margin-inline: max(var(--gap), (100% - 1660px) / 2 + var(--gap));
+  }
+}
+@media (max-width: 1180px) {
+  .tabs button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 960px) {
+  .layout {
+    --inset-gap: 10px;
+    --gap: 18px;
+  }
+  aside {
+    transform: translateX(-110%);
+    background: var(--raised);
+  }
+  .top {
+    gap: 8px;
+  }
+  .search {
+    width: auto;
+    flex: 1;
+    min-width: 0;
+  }
+}
+@media (max-width: 640px) {
+  .layout {
+    --gap: 13px;
+  }
+  .top {
+    padding: 10px;
+    border-radius: var(--radius-lg);
+  }
+  .top .tools {
+    gap: 6px;
+  }
+  .top .icon {
+    width: 35px;
+  }
+  .phone-brand {
+    flex: 1;
+  }
+  .search {
+    flex: 1 0 100%;
+    margin: 0;
+    background: var(--inset);
+    border-color: var(--edge);
+  }
+  .filters {
+    margin-block: 16px;
+    gap: 10px;
+  }
+  .tabs {
+    justify-self: start;
+  }
+  .tabs button {
+    font-size: 13px;
+  }
+  .modal-heading, .commit {
+    margin-inline: -12px;
+    padding-inline: 12px;
+  }
+  .surface-picker .pair {
+    gap: 12px;
+  }
+  .stats, .dashboard, .settings-grid {
+    gap: 12px;
+  }
+  .stats button {
+    padding: 9px;
+  }
+  .library-grid button > span {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root {
+    --pane: var(--surface);
+    --raised: var(--surface);
+    --frost: none;
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  :root {
+    --pane: var(--surface);
+    --raised: var(--surface);
+  }
+}

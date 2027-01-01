@@ -1,11 +1,11 @@
 import { ContactButtons } from './inbox'
-import { PrivacyPanel, visibilityNotice } from './privacy-panel'
+import { PrivacyPanel, PrivacyNotice } from './privacy-panel'
 import { InstallApp } from './install'
 import { InlineAlert } from '../components/feedback'
 import { ChangeLock } from './lock'
 import { useState } from 'react'
 import { confirmAction } from '../signals'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { motion } from 'framer-motion'
@@ -28,7 +28,6 @@ import {
   type Asset,
   privateFile,
 } from '../core'
-import { Cover } from './item'
 import { Modal } from '../components/ui'
 import { Picture } from '../components/library'
 import { Toggle } from './customize'
@@ -106,7 +105,7 @@ function Password({
     </label>
   )
 }
-export function Auth({ modeColor }: { modeColor: 'dark' | 'light' }) {
+export function Auth() {
   const [mode, set] = useState<'login' | 'register' | 'reset'>(
       new URLSearchParams(location.search).has('recover') ? 'reset' : 'login',
     ),
@@ -123,13 +122,17 @@ export function Auth({ modeColor }: { modeColor: 'dark' | 'light' }) {
     code: resetMode ? z.string().trim().min(1) : z.string().optional(),
   })
   const {
+    control,
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
   } = useForm({ resolver: zodResolver(schema) })
+  const entry = useWatch({ control, name: 'password', defaultValue: '' })
+  const passwordCheck = mode !== 'login' && entry ? password.safeParse(entry) : null
   const switchTo = (m: typeof mode) => {
     reset()
+    toggle(false)
     fail('')
     set(m)
   }
@@ -147,113 +150,117 @@ export function Auth({ modeColor }: { modeColor: 'dark' | 'light' }) {
     }
   })
   return (
-    <main className="access">
-      <section>
-        <img className="logo" src={'/branding/logo-on-' + modeColor + '.svg'} alt="Aurel" />
-        <motion.div
-          className="account"
-          key={result ? 'code' : mode}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-        >
-          {result ? (
-            <Code code={result.recoveryCode} finish={() => updateUser(result.user)} />
-          ) : (
-            <>
-              <h1>
-                {registerMode ? 'Create your account' : resetMode ? 'Reset password' : 'Welcome back'}
-              </h1>
-              <p className="desc">
-                {registerMode
-                  ? 'Build your personal bucket list.'
+    <motion.div
+      className="account"
+      key={result ? 'code' : mode}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.23 }}
+    >
+      {result ? (
+        <Code code={result.recoveryCode} finish={() => updateUser(result.user)} />
+      ) : (
+        <>
+          <h1>
+            {registerMode ? 'Create your account' : resetMode ? 'Reset password' : 'Welcome back'}
+          </h1>
+          <p className="desc">
+            {registerMode
+              ? 'Build your personal bucket list.'
+              : resetMode
+                ? 'Use your saved code to reset your password and set a new app lock.'
+                : 'Sign in to your bucket list.'}
+          </p>
+          <form onSubmit={submit} noValidate>
+            {registerMode && (
+              <label>
+                Name
+                <input {...register('name')} placeholder="Your name" autoComplete="name" />
+              </label>
+            )}
+            <label>
+              Email
+              <input
+                type="email"
+                {...register('email')}
+                autoComplete="email"
+                placeholder="you@example.com"
+              />
+            </label>
+            {resetMode && (
+              <label>
+                Recovery code
+                <input autoComplete="off" {...register('code')} />
+              </label>
+            )}
+            <label>
+              <span className="line">
+                {resetMode ? 'New password' : 'Password'}
+                {passwordCheck && (
+                  <span className="password-hint" role="status">
+                    {passwordCheck.success ? (
+                      <><Check /> Length OK</>
+                    ) : (
+                      passwordCheck.error.issues[0].message
+                    )}
+                  </span>
+                )}
+              </span>
+              <div className="password">
+                <input
+                  type={visible ? 'text' : 'password'}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  placeholder={mode === 'login' ? 'Enter your password' : 'At least 10 characters'}
+                  {...register('password')}
+                />
+                <button
+                  type="button"
+                  onClick={() => toggle(!visible)}
+                  aria-label={visible ? 'Hide password' : 'Show password'}
+                >
+                  {visible ? <EyeOff /> : <Eye />}
+                </button>
+              </div>
+            </label>
+            {resetMode && (
+              <label>
+                Confirm new password
+                <input
+                  type={visible ? 'text' : 'password'}
+                  autoComplete="new-password"
+                  {...register('confirmPassword')}
+                />
+              </label>
+            )}
+            {mode === 'login' && (
+              <button type="button" className="textlink" onClick={() => switchTo('reset')}>
+                Forgot password?
+              </button>
+            )}
+            {(error || Object.keys(errors).length > 0) && (
+              <InlineAlert>{error || Object.values(errors)[0]?.message}</InlineAlert>
+            )}
+            {!resetMode && <PrivacyNotice />}
+            <button className="primary" disabled={isSubmitting}>
+              {isSubmitting
+                ? 'Please wait…'
+                : registerMode
+                  ? 'Create account'
                   : resetMode
-                    ? 'Use your saved code to reset your password and set a new app lock.'
-                    : 'Sign in to your bucket list.'}
-              </p>
-              <form onSubmit={submit} noValidate>
-                {registerMode && (
-                  <label>
-                    Name
-                    <input {...register('name')} placeholder="Your name" autoComplete="name" />
-                  </label>
-                )}
-                <label>
-                  Email
-                  <input
-                    type="email"
-                    {...register('email')}
-                    autoComplete="email"
-                    placeholder="you@example.com"
-                  />
-                </label>
-                {resetMode && (
-                  <label>
-                    Recovery code
-                    <input autoComplete="off" {...register('code')} />
-                  </label>
-                )}
-                <label>
-                  {resetMode ? 'New password' : 'Password'}
-                  <div className="password">
-                    <input
-                      type={visible ? 'text' : 'password'}
-                      autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                      placeholder={mode === 'login' ? 'Enter your password' : 'At least 10 characters'}
-                      {...register('password')}
-                    />
-                    <button type="button" onClick={() => toggle(!visible)} aria-label="Toggle password">
-                      {visible ? <EyeOff /> : <Eye />}
-                    </button>
-                  </div>
-                </label>
-                {resetMode && (
-                  <label>
-                    Confirm new password
-                    <input
-                      type={visible ? 'text' : 'password'}
-                      autoComplete="new-password"
-                      {...register('confirmPassword')}
-                    />
-                  </label>
-                )}
-                {mode === 'login' && (
-                  <button type="button" className="textlink" onClick={() => switchTo('reset')}>
-                    Forgot password?
-                  </button>
-                )}
-                {(error || Object.keys(errors).length > 0) && (
-                  <InlineAlert>{error || Object.values(errors)[0]?.message}</InlineAlert>
-                )}
-                {!resetMode && <small className="desc">{visibilityNotice}</small>}
-                <button className="primary" disabled={isSubmitting}>
-                  {isSubmitting
-                    ? 'Please wait…'
-                    : registerMode
-                      ? 'Create account'
-                      : resetMode
-                        ? 'Reset password'
-                        : 'Sign in'}{' '}
-                  <ArrowRight />
-                </button>
-              </form>
-              <p className="desc">
-                {mode === 'login' ? 'New to Aurel? ' : 'Already have an account? '}
-                <button onClick={() => switchTo(mode === 'login' ? 'register' : 'login')}>
-                  {mode === 'login' ? 'Create account' : 'Sign in'}
-                </button>
-              </p>
-            </>
-          )}
-        </motion.div>
-      </section>
-      <div className="inspiration" aria-hidden="true">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i}>
-            <Cover item={{ cover: i, coverImage: '' }} />
-          </div>
-        ))}
-      </div>
-    </main>
+                    ? 'Reset password'
+                    : 'Sign in'}{' '}
+              <ArrowRight />
+            </button>
+          </form>
+          <p className="desc">
+            {mode === 'login' ? 'New to Aurel? ' : 'Already have an account? '}
+            <button onClick={() => switchTo(mode === 'login' ? 'register' : 'login')}>
+              {mode === 'login' ? 'Create account' : 'Sign in'}
+            </button>
+          </p>
+        </>
+      )}
+    </motion.div>
   )
 }
 export function Logout() {
@@ -376,7 +383,7 @@ export function Settings() {
           Sign out
         </button>
       </div>
-      <div className="settings-grid mt-7">
+      <div className="settings-grid account-grid mt-7">
         <div className="panel">
           <h3>Account</h3>
           <Picture
@@ -406,6 +413,10 @@ export function Settings() {
           <label>
             Email
             <input type="email" readOnly value={user.email} aria-readonly="true" />
+          </label>
+          <label>
+            Account ID
+            <input readOnly value={user.id} onClick={(e) => e.currentTarget.select()} />
           </label>
           <button className="primary" disabled={!!busy} onClick={profile}>
             Save profile
@@ -532,19 +543,21 @@ export function Settings() {
           </button>
         </div>
         <PrivacyPanel />
-        <InstallApp />
-        <section className="panel full">
-          <div className="line wrap">
-            <h3>Help and feedback</h3>
-            <button className="filter" onClick={() => show({ type: 'inbox' })}>
-              View inbox <ArrowRight />
-            </button>
-          </div>
-          <p className="desc">
-            Send a suggestion or tell us what went wrong. Replies appear in your inbox.
-          </p>
-          <ContactButtons />
-        </section>
+        <div className="stack account-extras">
+          <InstallApp />
+          <section className="panel">
+            <div className="line wrap">
+              <h3>Help and feedback</h3>
+              <button className="filter" onClick={() => show({ type: 'inbox' })}>
+                View inbox <ArrowRight />
+              </button>
+            </div>
+            <p className="desc">
+              Send a suggestion or tell us what went wrong. Replies appear in your inbox.
+            </p>
+            <ContactButtons />
+          </section>
+        </div>
         <button className="filter" onClick={() => go('customize#feedback')}>
           Alerts, sounds and animations <ArrowRight />
         </button>

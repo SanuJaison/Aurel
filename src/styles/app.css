@@ -6,7 +6,8 @@
 :root {
   scrollbar-gutter: stable;
   --scale: 1;
-  --button-radius: 11px;
+  --control-radius: 11px;
+  --button-radius: calc(var(--control-radius) * 2);
   --spacing-cards: 20px;
 }
 :root[data-smooth='true'] {
@@ -580,19 +581,6 @@ nav svg,
   border-radius: 50%;
   background: var(--primary);
 }
-.wallpaper main:before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  background: var(--wall) center / cover;
-  opacity: var(--wall-opacity);
-  z-index: -1;
-}
-.wallpaper aside {
-  background: var(--glass);
-  backdrop-filter: blur(38px);
-}
 .filters {
   min-width: 0;
 }
@@ -1127,26 +1115,6 @@ dialog *::-webkit-scrollbar,
   transform: translateX(18px);
   background: var(--on-primary);
 }
-.access {
-  margin: 0;
-  min-height: 100dvh;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  padding: 26px;
-  gap: 32px;
-  max-width: 1740px;
-  margin-inline: auto;
-}
-.access section {
-  width: min(390px, 100%);
-  margin: auto;
-  display: grid;
-  gap: 54px;
-}
-.access section .logo {
-  width: 116px;
-}
 .account {
   display: grid;
   gap: 12px;
@@ -1188,26 +1156,6 @@ dialog *::-webkit-scrollbar,
   height: 32px;
   color: var(--muted);
 }
-.inspiration {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  height: calc(100dvh - 52px);
-  max-height: 850px;
-  padding: 6vh 3vw 6vh 1vw;
-}
-.inspiration > div {
-  position: relative;
-  isolation: isolate;
-  border-radius: 26px;
-  overflow: hidden;
-}
-.inspiration > div:nth-child(odd) {
-  transform: translateY(-22px);
-}
-.inspiration > div:nth-child(even) {
-  transform: translateY(22px);
-}
 @media (min-width: 961px) {
   .custom-cols .entries:not(.list) {
     grid-template-columns: repeat(min(var(--columns), var(--fit, 6)), minmax(0, 1fr));
@@ -1246,17 +1194,8 @@ dialog *::-webkit-scrollbar,
   .settings-grid {
     grid-template-columns: 1fr;
   }
-  .access {
-    grid-template-columns: 1.25fr 1fr;
-  }
 }
 @media (max-width: 820px) {
-  .access {
-    grid-template-columns: 1fr;
-  }
-  .inspiration {
-    display: none;
-  }
   .panel {
     padding: 16px;
   }
@@ -1320,9 +1259,6 @@ dialog *::-webkit-scrollbar,
   }
   .tag {
     max-width: 72%;
-  }
-  .access {
-    padding-inline: 20px;
   }
   .account form {
     margin-block: 14px;

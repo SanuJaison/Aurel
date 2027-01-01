@@ -1,4 +1,4 @@
-import { visibilityNotice } from './privacy-panel'
+import { PrivacyNotice } from './privacy-panel'
 import { useRef, useState, type PointerEvent } from 'react'
 import { motion } from 'framer-motion'
 import {
@@ -278,7 +278,7 @@ export function ChangeLock({ method }: { method: LockMethod }) {
   )
 }
 
-export function LockScreen({ method, mode }: { method: LockMethod | null; mode: 'dark' | 'light' }) {
+export function LockScreen({ method }: { method: LockMethod | null }) {
   const [recover, setRecover] = useState(false)
   const [error, fail] = useState('')
   const leave = async (reset: boolean) => {
@@ -291,44 +291,41 @@ export function LockScreen({ method, mode }: { method: LockMethod | null; mode: 
     }
   }
   return (
-    <main className="lock-screen">
-      <motion.section className="lock-card" initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-        <img className="logo" src={'/branding/logo-on-' + mode + '.svg'} alt="Aurel" />
-        <div className="lock-seal">
-          <LockKeyhole />
-        </div>
-        <h1>{recover ? 'Recover access' : method ? 'Unlock Aurel' : 'Set up your app lock'}</h1>
-        {!recover && <small className="desc">{visibilityNotice}</small>}
-        {recover ? (
-          <>
-            <p className="desc">
-              Sign out and use your email and saved recovery code to reset both your password and app lock.
-            </p>
-            <button className="primary" onClick={() => leave(true)}>
-              Start recovery
-            </button>
-            <button onClick={() => setRecover(false)}>Cancel</button>
-          </>
-        ) : (
-          <>
-            <p className="desc">
-              {method
-                ? method === 'pattern'
-                  ? 'Draw your pattern to open your space.'
-                  : method === 'pin'
-                    ? 'Enter your PIN to open your space.'
-                    : 'Enter your passphrase to open your space.'
-                : 'Choose a separate lock for every visit. Keep it different from your sign-in password.'}
-            </p>
-            <LockForm existing={method ?? undefined} />
-            <div className="lock-links">
-              {method && <button onClick={() => setRecover(true)}>Forgot app lock?</button>}
-              <button onClick={() => leave(false)}>Sign out</button>
-            </div>
-          </>
-        )}
-        {error && <InlineAlert>{error}</InlineAlert>}
-      </motion.section>
-    </main>
+    <motion.div className="lock-card" initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+      <div className="lock-seal">
+        <LockKeyhole />
+      </div>
+      <h1>{recover ? 'Recover access' : method ? 'Unlock Aurel' : 'Set up your app lock'}</h1>
+      {recover ? (
+        <>
+          <p className="desc">
+            Sign out and use your email and saved recovery code to reset both your password and app lock.
+          </p>
+          <button className="primary" onClick={() => leave(true)}>
+            Start recovery
+          </button>
+          <button onClick={() => setRecover(false)}>Cancel</button>
+        </>
+      ) : (
+        <>
+          <p className="desc">
+            {method
+              ? method === 'pattern'
+                ? 'Draw your pattern to open your space.'
+                : method === 'pin'
+                  ? 'Enter your PIN to open your space.'
+                  : 'Enter your passphrase to open your space.'
+              : 'Choose a separate lock for every visit. Keep it different from your sign-in password.'}
+          </p>
+          <PrivacyNotice />
+          <LockForm existing={method ?? undefined} />
+          <div className="lock-links">
+            {method && <button onClick={() => setRecover(true)}>Forgot app lock?</button>}
+            <button onClick={() => leave(false)}>Sign out</button>
+          </div>
+        </>
+      )}
+      {error && <InlineAlert>{error}</InlineAlert>}
+    </motion.div>
   )
 }
