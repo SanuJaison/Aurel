@@ -8,7 +8,7 @@ Vite uses port **5173** for development. Requests to `/api` go through the Vite 
 
 Build with `npm run build` and serve `dist` over HTTPS. The build generates the public app shell cache and the manifest names the app icons. Use **Settings → Install Aurel** or your browser's install menu. On iPhone and iPad use Safari's **Share → Add to Home Screen**.
 
-The app can launch offline and display its connection screen. User data, unlock credentials and uploaded files are excluded from the offline cache. An unlocked visit reports presence every 30 seconds. **Settings → Privacy & access** lets users remove a one-time coordinate snapshot and disable the network estimate and extra device details separately. The Vercel function at `/api/network` returns city, region and country when available. Local Vite returns no estimate.
+The app can launch offline and display its connection screen. User data, unlock credentials and uploaded files are excluded from the offline cache. An unlocked visit reports presence every 30 seconds. **Settings → Privacy & access** lets users remove a one-time coordinate snapshot and disable the network estimate and extra device details separately. The Vercel function at `/api/network` returns city, region and country when available. For a browser on the same machine, Vite requests that estimate from Aurel’s Vercel endpoint without cookies or client headers. Set `API_NETWORK_ORIGIN` in `.env.local` to use your own HTTPS deployment, or leave its value empty to disable the development lookup. Remote clients of the dev server never inherit its location.
 
 ## Admin workspace viewer
 
