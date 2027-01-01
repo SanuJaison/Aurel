@@ -54,13 +54,15 @@ export function Cover({
     item.cover === -2
       ? categoryCover(space?.categories.find((c) => c.id === item.categoryId))
       : coverPhotos[item.cover - 8]
-  const url = item.coverImage ? pathFor(item.coverImage) : photoUrl(cover || '')
+  const url = item.coverImage
+    ? pathFor(item.coverImage)
+    : item.cover >= 0 && item.cover < 8
+      ? import.meta.env.BASE_URL + 'covers/preset-' + (item.cover + 1) + '.webp'
+      : photoUrl(cover || '')
   return (
     <div className={'photo photo-' + item.cover}>
       {url ? (
-        <img alt="" loading="lazy" src={url} />
-      ) : item.cover >= 0 ? (
-        <i />
+        <img alt="" loading="lazy" decoding="async" src={url} />
       ) : (
         <div className="blank-cover">
           <ImageIcon />
@@ -81,7 +83,9 @@ export async function changeItem(item: Item, patch: Partial<ItemDraft>) {
 export function ItemEditor({ item, category }: { item?: Item; category?: string }) {
   const { p, categories, summary, save, title } = useSpace(),
     assets = useAssets()
-  const [draft, set] = useState<ItemDraft>(item ?? blank(category || categories[0]?.id || '', p.currency))
+  const [draft, set] = useState<ItemDraft>(
+    item ?? blank(category || categories[0]?.id || '', p.currency),
+  )
   const [adding, add] = useState(false),
     [custom, setCustom] = useState({
       statuses: p.statuses,
@@ -243,6 +247,7 @@ export function ItemEditor({ item, category }: { item?: Item; category?: string 
                 type="button"
                 key={i}
                 aria-label={'Cover ' + (i + 1)}
+                aria-pressed={draft.cover === i && !draft.coverImage}
                 onClick={() => patch({ cover: i, coverImage: '' })}
               >
                 <Cover item={{ cover: i, coverImage: '' }} />
@@ -447,7 +452,9 @@ export function ItemEditor({ item, category }: { item?: Item; category?: string 
                 value={field[k]}
                 onChange={(e) =>
                   patch({
-                    fields: draft.fields.map((f, n) => (i === n ? { ...field, [k]: e.target.value } : f)),
+                    fields: draft.fields.map((f, n) =>
+                      i === n ? { ...field, [k]: e.target.value } : f,
+                    ),
                   })
                 }
               />
@@ -531,7 +538,9 @@ export function Details({ item }: { item: Item }) {
     ['Location', entry.location],
     [
       'Budget',
-      entry.estimatedBudget === null ? '' : entry.estimatedBudget.toLocaleString() + ' ' + entry.currency,
+      entry.estimatedBudget === null
+        ? ''
+        : entry.estimatedBudget.toLocaleString() + ' ' + entry.currency,
     ],
     ['Target date', dateLabel(entry.targetDate, p.timeFormat)],
     ['Completed', dateLabel(entry.completedAt, p.timeFormat)],

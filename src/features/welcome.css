@@ -261,3 +261,28 @@ body:has(.scene)::before {
     padding: 17px;
   }
 }
+
+/* Keep the whole form scrollable on short screens and while typing. */
+:root[data-keyboard] .access {
+  min-height: var(--view-height);
+  align-content: start;
+  grid-template-columns: minmax(0,474px);
+  justify-content: center;
+  padding-block: 10px max(16px, var(--view-bottom));
+}
+:root[data-keyboard] .access .scene-controls,
+:root[data-keyboard] .access .welcome-card > header,
+:root[data-keyboard] .access .account > h1 + .desc,
+:root[data-keyboard] .access .lock-seal {
+  display: none;
+}
+:root[data-keyboard] .access .welcome-card {
+  padding: 16px;
+  gap: 10px;
+}
+:root[data-keyboard] .welcome-card h1 { font-size: 23px; }
+:root[data-keyboard] .account form { margin-block: 4px; gap: 11px; }
+:root[data-keyboard] :is(input,textarea) { scroll-margin-block: 18px; }
+@media (max-width: 640px) {
+  .access { padding-top: max(14px,env(safe-area-inset-top)); padding-bottom: max(14px,env(safe-area-inset-bottom)); }
+}

@@ -16,7 +16,8 @@ const assets = await readdir(resolve(dist, 'assets'))
 for (const name of await readdir(resolve(output, 'assets'))) {
   if (
     !assets.includes(name) &&
-    /^(?:index|calendar|forms|react|motion|browser|rolldown-runtime)-[\w-]+\.(js|css)$/.test(name)
+    (/^(?:index|calendar|forms|react|motion|browser|rolldown-runtime)-[\w-]+\.(js|css)$/.test(name) ||
+      /^(?:editorial|cover-studies)-[\w-]+\.png$/.test(name))
   )
     await unlink(resolve(output, 'assets', name))
 }
@@ -30,8 +31,14 @@ for (const name of [
 ]) {
   await cp(resolve(root, 'public', name), resolve(output, name), { recursive: true })
 }
-const fonts = (await readdir(resolve(output, 'branding/fonts'))).filter((f) => f.endsWith('-LICENSE.txt'))
-for (const name of ['branding/mark.svg', 'favicon/favicon.svg', ...fonts.map((f) => 'branding/fonts/' + f)]) {
+const fonts = (await readdir(resolve(output, 'branding/fonts'))).filter((f) =>
+  f.endsWith('-LICENSE.txt'),
+)
+for (const name of [
+  'branding/mark.svg',
+  'favicon/favicon.svg',
+  ...fonts.map((f) => 'branding/fonts/' + f),
+]) {
   const path = resolve(output, name)
   await writeFile(path, (await readFile(path, 'utf8')).replace(/[ \t]+$/gm, ''))
 }

@@ -1465,3 +1465,20 @@ dialog *::-webkit-scrollbar,
     min-width: 0;
   }
 }
+
+/* Keep native dialogs inside the unobscured part of the screen. */
+:root[data-keyboard] dialog[open] {
+  inset-block: var(--view-top) var(--view-bottom);
+  max-height: var(--view-height);
+}
+:root[data-keyboard] .sheet {
+  max-height: calc(var(--view-height) - 16px);
+  scroll-padding-block: 12px;
+}
+:root[data-keyboard] :is(.sheet .modal-heading, .sheet .commit, .savebar) {
+  position: static;
+}
+:root[data-keyboard] .popup [role='listbox'] {
+  max-height: min(36vh,calc(var(--view-height) * .5));
+}
+:root[data-keyboard] :is(textarea,input:not([type=range])) { font-size: max(16px,1em); }

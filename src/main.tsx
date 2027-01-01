@@ -1,3 +1,4 @@
+import {useViewport} from './useViewport'
 import { prepareReload, takeReloadTicket } from './privacy'
 import { usePresence } from './features/presence'
 import { useScrolling } from './hooks/useScrolling'
@@ -431,6 +432,7 @@ function Entry({ locked }: { locked: Locked | null }) {
   return <Welcome locked={locked} />
 }
 function App() {
+  useViewport()
   const online = useNetwork()
   const me = useQuery({
     queryKey: ['me'],

@@ -48,7 +48,12 @@ export async function prepareFile(file: File): Promise<File> {
     URL.revokeObjectURL(url)
   }
 }
-export async function api<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
+export async function api<T>(
+  path: string,
+  method = 'GET',
+  data?: unknown,
+  signal?: AbortSignal,
+): Promise<T> {
   const started = visit()
   const form = data instanceof FormData
   if (
@@ -59,6 +64,7 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
     throw Error('This space is read-only.')
   const res = await fetch(prefix + (reviewing ? 'space/' : '') + path, {
     method,
+    signal,
     headers: {
       'X-Aurel': reviewing ? 'admin' : 'web',
       ...privateHeaders(),
@@ -136,7 +142,11 @@ export const message = (e: unknown) => (e instanceof Error ? e.message : 'Please
 export const show = (m: Modal) => useUI.getState().show(m)
 export const bust = () => cache.invalidateQueries({ predicate: (q) => q.queryKey[0] !== 'me' })
 export function useData<T>(key: string, path: string, enabled = true) {
-  return useQuery<T>({ queryKey: [key, path], queryFn: () => api<T>(path), enabled })
+  return useQuery<T>({
+    queryKey: [key, path],
+    queryFn: ({ signal }) => api<T>(path, 'GET', undefined, signal),
+    enabled,
+  })
 }
 export const useAssets = () => useData<Asset[]>('library', 'media')
 export const useItems = (path: string) => useData<Item[]>('dashboard', 'dashboard/' + path)
@@ -172,8 +182,7 @@ export function clearVisit(next: Locked | null, revoke = false) {
   cache.setQueryData(['me'], next)
   cache.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' })
 }
-const tabs =
-  !reviewing && 'BroadcastChannel' in window ? new BroadcastChannel('aurel-visit') : null
+const tabs = !reviewing && 'BroadcastChannel' in window ? new BroadcastChannel('aurel-visit') : null
 tabs?.addEventListener('message', ({ data }) => {
   if (data === 'locked') hideSpace(false)
   if (data === 'logout') clearVisit(null)

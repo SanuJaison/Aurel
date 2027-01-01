@@ -188,7 +188,8 @@ export function Collection({ page, category }: { page: string; category?: string
   const data = useInfiniteQuery({
     queryKey: ['collection', qs],
     initialPageParam: 1,
-    queryFn: ({ pageParam }) => api<Page<Item>>('items?' + qs + '&page=' + pageParam),
+    queryFn: ({ pageParam, signal }) =>
+      api<Page<Item>>('items?' + qs + '&page=' + pageParam, 'GET', undefined, signal),
     getNextPageParam: (last, all) => (last.more ? all.length + 1 : undefined),
   })
   const counts = { ...data.data?.pages[0].counts },
@@ -200,6 +201,7 @@ export function Collection({ page, category }: { page: string; category?: string
     !term &&
     !pending &&
     !category &&
+    !filter.category &&
     page === 'items' &&
     !filter.status &&
     !filter.priority &&
@@ -458,7 +460,8 @@ export function Gallery() {
     }
   }
   const rows = (files.data || []).filter(
-    (a) => (mode === 'All files' || mode === a.kind) && a.name.toLowerCase().includes(term.toLowerCase()),
+    (a) =>
+      (mode === 'All files' || mode === a.kind) && a.name.toLowerCase().includes(term.toLowerCase()),
   )
   async function remove() {
     try {
@@ -492,7 +495,9 @@ export function Gallery() {
           <Library
             label={mode === 'audio' ? 'Add sounds' : mode === 'font' ? 'Add fonts' : 'Add files'}
             kind={
-              mode === 'audio' ? 'audio' : mode === 'font' ? 'font' : mode === 'image' ? 'image' : 'media'
+              mode === 'audio' || mode === 'font' || mode === 'image' || mode === 'video'
+                ? mode
+                : 'media'
             }
             multiple
             choose={() => notify('Added to gallery')}

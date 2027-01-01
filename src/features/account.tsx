@@ -44,8 +44,8 @@ function Code({ code, finish }: { code: string; finish: () => void }) {
       <Shield />
       <h2>Save your recovery code</h2>
       <p className="desc">
-        Use this code with your email if you forget your password or app lock. Keep it private. A new code
-        replaces the previous one.
+        Use this code with your email if you forget your password or app lock. Keep it private. A new
+        code replaces the previous one.
       </p>
       <code className="secret">{code}</code>
       <div className="tools wrap">
@@ -161,9 +161,7 @@ export function Auth() {
         <Code code={result.recoveryCode} finish={() => updateUser(result.user)} />
       ) : (
         <>
-          <h1>
-            {registerMode ? 'Create your account' : resetMode ? 'Reset password' : 'Welcome back'}
-          </h1>
+          <h1>{registerMode ? 'Create your account' : resetMode ? 'Reset password' : 'Welcome back'}</h1>
           <p className="desc">
             {registerMode
               ? 'Build your personal bucket list.'
@@ -171,17 +169,45 @@ export function Auth() {
                 ? 'Use your saved code to reset your password and set a new app lock.'
                 : 'Sign in to your bucket list.'}
           </p>
-          <form onSubmit={submit} noValidate>
+          <form
+            onSubmit={submit}
+            noValidate
+            onKeyDown={(event) => {
+              const input = event.target
+              if (
+                event.key !== 'Enter' ||
+                event.nativeEvent.isComposing ||
+                !(input instanceof HTMLInputElement)
+              )
+                return
+              const fields = Array.from(
+                event.currentTarget.querySelectorAll<HTMLInputElement>('input[name]'),
+              )
+              const next = fields[fields.indexOf(input) + 1]
+              if (next && !next.value) {
+                event.preventDefault()
+                next.focus()
+              }
+            }}
+          >
             {registerMode && (
               <label>
                 Name
-                <input {...register('name')} placeholder="Your name" autoComplete="name" />
+                <input
+                  enterKeyHint="next"
+                  {...register('name')}
+                  placeholder="Your name"
+                  autoComplete="name"
+                />
               </label>
             )}
             <label>
               Email
               <input
                 type="email"
+                enterKeyHint="next"
+                autoCapitalize="none"
+                spellCheck={false}
                 {...register('email')}
                 autoComplete="email"
                 placeholder="you@example.com"
@@ -190,7 +216,12 @@ export function Auth() {
             {resetMode && (
               <label>
                 Recovery code
-                <input autoComplete="off" {...register('code')} />
+                <input
+                  enterKeyHint="next"
+                  autoCapitalize="none"
+                  autoComplete="off"
+                  {...register('code')}
+                />
               </label>
             )}
             <label>
@@ -199,7 +230,9 @@ export function Auth() {
                 {passwordCheck && (
                   <span className="password-hint" role="status">
                     {passwordCheck.success ? (
-                      <><Check /> Length OK</>
+                      <>
+                        <Check /> Length OK
+                      </>
                     ) : (
                       passwordCheck.error.issues[0].message
                     )}
@@ -209,6 +242,7 @@ export function Auth() {
               <div className="password">
                 <input
                   type={visible ? 'text' : 'password'}
+                  enterKeyHint={resetMode ? 'next' : 'done'}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   placeholder={mode === 'login' ? 'Enter your password' : 'At least 10 characters'}
                   {...register('password')}
@@ -228,6 +262,7 @@ export function Auth() {
                 <input
                   type={visible ? 'text' : 'password'}
                   autoComplete="new-password"
+                  enterKeyHint="done"
                   {...register('confirmPassword')}
                 />
               </label>

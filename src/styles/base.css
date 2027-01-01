@@ -435,33 +435,8 @@ article {
   z-index: -2;
   background: #222;
 }
-.photo i {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: max(100cqw, 150cqh);
-  aspect-ratio: 1.5;
-  transform: translate(-50%, -50%);
-  background: url(../../docs/preview/editorial.png) 0 0/201% 201%;
+.photo > img {
   transition: transform 0.5s var(--ease);
-}
-.photo-4 i,
-.photo-5 i,
-.photo-6 i,
-.photo-7 i {
-  background-image: url(../../docs/preview/cover-studies.png);
-}
-.photo-1 i,
-.photo-5 i {
-  background-position: 100% 0;
-}
-.photo-2 i,
-.photo-6 i {
-  background-position: 0 100%;
-}
-.photo-3 i,
-.photo-7 i {
-  background-position: 100% 100%;
 }
 .entry:before {
   content: '';
@@ -553,8 +528,8 @@ article {
   margin: 0 3px;
 }
 @media (hover: hover) {
-  article:hover .photo i {
-    transform: translate(-50%, -50%) scale(1.045);
+  article:hover .photo > img {
+    transform: scale(1.045);
   }
   article:hover {
     transform: translateY(-3px);

@@ -92,6 +92,8 @@ export function Welcome({ locked }: { locked: Locked | null }) {
           ) : (
             <img
               key={name}
+              decoding="async"
+              fetchPriority={image===name?"high":"low"}
               data-active={image === name}
               src={import.meta.env.BASE_URL + 'covers/' + name + '.webp'}
               alt=""

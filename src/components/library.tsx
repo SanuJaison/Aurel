@@ -1,5 +1,5 @@
 import { InlineAlert } from './feedback'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Upload,
   Images,
@@ -196,7 +196,7 @@ export function SymbolIcon({ name, color }: { name?: string; color?: string }) {
   const Icon = Object.hasOwn(symbols, name || '') ? symbols[name as keyof typeof symbols] : Folder
   return <Icon style={{ color }} />
 }
-type Kind = 'audio' | 'font' | 'media' | 'image'
+type Kind = keyof typeof types
 export const types = {
   audio: 'audio/mpeg,audio/wav,.wav,.mp3',
   video: 'video/mp4,video/webm,video/quicktime',
@@ -205,6 +205,35 @@ export const types = {
     'image/svg+xml,image/png,image/jpeg,image/webp,image/gif,image/avif,video/mp4,video/webm,video/quicktime',
   image: 'image/svg+xml,image/png,image/jpeg,image/webp,image/gif,image/avif',
 }
+function VideoTile({ src, play }: { src: string; play: boolean }) {
+  const ref = useRef<HTMLVideoElement>(null)
+  const [near, load] = useState(false)
+  useEffect(() => {
+    const video = ref.current
+    if (play || near || !video) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          load(true)
+          observer.disconnect()
+        }
+      },
+      { rootMargin: '180px' },
+    )
+    observer.observe(video)
+    return () => observer.disconnect()
+  }, [play, near])
+  return (
+    <video
+      ref={ref}
+      controls={play}
+      playsInline
+      preload="metadata"
+      src={play || near ? src + '#t=0.1' : undefined}
+    />
+  )
+}
+
 export function AssetView({ asset, play = false }: { asset: Asset; play?: boolean }) {
   if (asset.kind === 'audio')
     return play ? (
@@ -212,10 +241,9 @@ export function AssetView({ asset, play = false }: { asset: Asset; play?: boolea
     ) : (
       <Music2 />
     )
-  if (asset.kind === 'video')
-    return <video controls={play} playsInline preload="metadata" src={pathFor(asset.id) + '#t=0.1'} />
+  if (asset.kind === 'video') return <VideoTile play={play} src={pathFor(asset.id)} />
   if (asset.kind === 'font') return <small>{asset.name}</small>
-  return <img loading="lazy" src={pathFor(asset.id)} alt={asset.name} />
+  return <img decoding="async" loading="lazy" src={pathFor(asset.id)} alt={asset.name} />
 }
 export function Library({
   kind = 'image',
@@ -278,7 +306,9 @@ function Picker({
     try {
       if (list.length > 15 || list.some((f) => f.size > 100 * 1024 * 1024 || !f.size))
         throw Error('Select up to 15 files at a time, each between 1 byte and 100 MB.')
-      const result = await upload(multiple ? list : list.slice(0, 1), kind)
+      if (kind === 'video' && list.some((f) => !f.type.startsWith('video/')))
+        throw Error('Choose a video file.')
+      const result = await upload(multiple ? list : list.slice(0, 1), kind === 'video' ? 'media' : kind)
       choose([...selection, ...result])
     } catch (e) {
       fail(message(e))
